@@ -56,6 +56,7 @@ export class Spaceship {
 
     this.solarCapture = 0.85;
     this.sailEfficiency = 0.72;
+    this.recommendedSailAngleDeg = null;
     this.lastForce = {
       forceX: 0,
       forceY: 0,
@@ -363,8 +364,9 @@ export class Spaceship {
       ctx.stroke();
     }
 
-    // 3. Large adjustable & animated parabolic Solar Sail.
+    // 3. Large adjustable & animated parabolic Solar Sail + Solar Pressure wave.
     this._renderSolarSail(ctx, reducedMotion);
+    this._renderSolarPressureWave(ctx, solarWind, reducedMotion);
 
     // 4. Spacecraft hull & cockpit core.
     const isFlashing =
@@ -393,6 +395,37 @@ export class Spaceship {
     ctx.fill();
 
     ctx.restore();
+    ctx.restore();
+  }
+
+  _renderSolarPressureWave(ctx, solarWind, reducedMotion) {
+    if (this.sailEfficiency < 0.08) {
+      return;
+    }
+
+    const sailRad = (this.visualSailAngle * Math.PI) / 180;
+    const pressureIntensity = clamp(
+      solarWind.strength * this.sailEfficiency * 0.65,
+      0.1,
+      1
+    );
+    const wavePhase = reducedMotion ? 0.5 : (this._animTime * 1.8) % 1;
+
+    ctx.save();
+    ctx.rotate(sailRad);
+
+    for (let i = 0; i < 2; i += 1) {
+      const t = (wavePhase + i * 0.5) % 1;
+      const offsetX = -26 + t * 22;
+      const span = (48 - t * 14) * clamp(this.sailDeployment, 0.4, 1.15);
+      ctx.strokeStyle = `rgba(255, 224, 148, ${(1 - t) * pressureIntensity * 0.65})`;
+      ctx.lineWidth = 1.6 + pressureIntensity * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(offsetX, -span);
+      ctx.quadraticCurveTo(offsetX - 12, 0, offsetX, span);
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
@@ -540,6 +573,23 @@ export class Spaceship {
       Math.PI * 2
     );
     ctx.fill();
+
+    // Recommended optimal sail angle marker on gimbal arc for destination tacking.
+    if (typeof this.recommendedSailAngleDeg === "number") {
+      const optRad =
+        this.rotation + (this.recommendedSailAngleDeg * Math.PI) / 180;
+      ctx.strokeStyle = "rgba(92, 225, 255, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(optRad) * 54,
+        Math.sin(optRad) * 54,
+        5.5,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
 
     // Solar wind inflow arrow pointing in the direction of wind flow.
     const windAngle = Math.atan2(solarWind.directionY, solarWind.directionX);

@@ -138,6 +138,10 @@ export class UIManager {
         this.audio.playObjectiveComplete();
         this.saveCurrentRun();
       }),
+      events.on("destination:reached", () => {
+        this.audio.playObjectiveComplete();
+        this.saveCurrentRun();
+      }),
       events.on("debris:salvaged", () => {
         this.audio.playUiClick();
       }),

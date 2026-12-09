@@ -25,6 +25,7 @@ export class GameplayHudUI {
     this.speedBarEl = doc?.getElementById("hud-speed-bar") ?? null;
     this.sailAngleEl = doc?.getElementById("hud-sail-angle") ?? null;
     this.sailNeedleEl = doc?.getElementById("hud-sail-needle") ?? null;
+    this.recommendedSailEl = doc?.getElementById("hud-recommended-sail") ?? null;
     this.windEl = doc?.getElementById("hud-wind") ?? null;
     this.windBarEl = doc?.getElementById("hud-wind-bar") ?? null;
     this.windArrowEl = doc?.getElementById("hud-wind-arrow") ?? null;
@@ -37,6 +38,8 @@ export class GameplayHudUI {
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
+    this.destinationEl = doc?.getElementById("hud-destination") ?? null;
+    this.tackingModeEl = doc?.getElementById("hud-tacking-mode") ?? null;
 
     this.touchControlsEl = doc?.getElementById("touch-controls") ?? null;
     this.steerLeftBtn = doc?.getElementById("btn-steer-left") ?? null;
@@ -146,6 +149,11 @@ export class GameplayHudUI {
     if (this.sailNeedleEl) {
       this.sailNeedleEl.style.transform = `rotate(${sailAngle}deg)`;
     }
+    if (this.recommendedSailEl && telemetry.recommendedSailAngleDeg != null) {
+      const opt = telemetry.recommendedSailAngleDeg;
+      const sign = opt > 0 ? "+" : "";
+      this.recommendedSailEl.textContent = `Opt: ${sign}${opt}°`;
+    }
 
     if (this.windEl) {
       this.windEl.textContent = `${windStrength.toFixed(2)} mN/m²`;
@@ -191,6 +199,13 @@ export class GameplayHudUI {
     }
     if (this.objectiveBarEl) {
       this.objectiveBarEl.style.width = `${Math.round(progress * 100)}%`;
+    }
+    if (this.destinationEl && telemetry.destinationName) {
+      const distKm = Number(telemetry.destinationDistanceKm ?? 0).toLocaleString();
+      this.destinationEl.textContent = `${telemetry.destinationName} (${distKm} km)`;
+    }
+    if (this.tackingModeEl && telemetry.tackingMode) {
+      this.tackingModeEl.textContent = telemetry.tackingMode;
     }
   }
 

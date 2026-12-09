@@ -4,6 +4,7 @@ import { Starfield } from "../world/Starfield.js";
 import { SpaceEnvironment } from "../world/SpaceEnvironment.js";
 import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
+import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -23,6 +24,7 @@ export class GameplayScene {
     this.ship = new Spaceship();
     this.asteroids = new AsteroidField();
     this.beacons = new NavigationBeacons();
+    this.navigator = new SolarWindNavigator();
 
     this.context = null;
     this.time = 0;
@@ -152,6 +154,7 @@ export class GameplayScene {
       this.solarWind.angle,
       this.environment.boundaryRadius * 0.85
     );
+    this.navigator.reset(this.ship.x, this.ship.y);
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.distanceTravelled = 0;
     this.objectiveIndex = 0;
@@ -210,6 +213,12 @@ export class GameplayScene {
       this.environment.boundaryRadius * 0.85
     );
     this.beacons.beaconsCollected = Math.max(0, Number(snapshot.beaconsCollected ?? 0));
+    this.navigator.restore(
+      Number(snapshot.destinationIndex ?? 0),
+      Number(snapshot.destinationsReached ?? 0),
+      this.ship.x,
+      this.ship.y
+    );
     this._emitHudState();
   }
 
@@ -234,6 +243,8 @@ export class GameplayScene {
       collisionCount: this.collisionCount,
       debrisSalvaged: this.debrisSalvaged,
       beaconsCollected: this.beacons.beaconsCollected,
+      destinationIndex: this.navigator.destinationIndex,
+      destinationsReached: this.navigator.destinationsReached,
     };
   }
 
@@ -352,13 +363,24 @@ export class GameplayScene {
       }
     }
 
-    // Navigation beacon capture.
+    // Navigation beacon capture & Target Destination progression.
     const beaconResult = this.beacons.update(dt, this.ship, this.solarWind.angle);
     if (beaconResult.collected) {
       this.context?.events?.emit("beacon:collected", {
         beaconsCollected: this.beacons.beaconsCollected,
       });
     }
+
+    const navResult = this.navigator.update(dt, this.ship);
+    if (navResult.reached) {
+      this.context?.events?.emit("destination:reached", {
+        destination: navResult.destination,
+        destinationsReached: this.navigator.destinationsReached,
+      });
+    }
+
+    const guidance = this.navigator.computeGuidance(this.ship, this.solarWind);
+    this.ship.recommendedSailAngleDeg = guidance.recommendedSailAngleDeg;
 
     // Distance travelled derived from world movement magnitude.
     const movedDist = Math.hypot(this.ship.x - prevX, this.ship.y - prevY);
@@ -428,6 +450,7 @@ export class GameplayScene {
     this.starfield.render(ctx, viewport, renderCam);
     this.environment.renderWorldLayers(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
+    this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.beacons.render(ctx, renderCam, viewport, this._reducedMotion);
     this.asteroids.render(ctx, renderCam, viewport);
     this.ship.render(ctx, renderCam, viewport, this.solarWind, this._reducedMotion);
@@ -520,6 +543,8 @@ export class GameplayScene {
     const span = Math.max(1, obj.targetKm - prevTarget);
     const progress = clamp((this.distanceTravelled - prevTarget) / span, 0, 1);
 
+    const guidance = this.navigator.computeGuidance(this.ship, this.solarWind);
+
     this.context?.events?.emit("hud:update", {
       shipSpeed: this.ship.getSpeed(),
       sailAngle: this.ship.sailAngle,
@@ -540,6 +565,12 @@ export class GameplayScene {
       systemName: this.solarWind.systemName,
       nearBoundary: this.nearBoundary,
       debrisSalvaged: this.debrisSalvaged,
+      destinationName: guidance.destinationName,
+      destinationZone: guidance.destinationZone,
+      destinationDistanceKm: guidance.distanceKm,
+      tackingMode: guidance.tackingMode,
+      recommendedSailAngleDeg: guidance.recommendedSailAngleDeg,
+      destinationsReached: this.navigator.destinationsReached,
     });
   }
 

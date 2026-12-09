@@ -49,11 +49,24 @@ export class SpaceEnvironment {
   }
 
   /**
-   * Advance planetary orbits, debris tumbling, and distant galaxy rotation.
+   * Advance planetary orbits, debris tumbling, and dynamic solar wind zone currents.
    * @param {number} dt
    */
   update(dt) {
     this.time += dt;
+
+    for (const region of this.windRegions) {
+      region.angle = normalizeAngle(
+        region.baseAngle +
+          Math.sin(this.time * region.oscSpeed + region.phase) * region.oscAmp
+      );
+      region.strength = clamp(
+        region.baseStrength +
+          0.1 * Math.cos(this.time * (region.oscSpeed * 1.4) + region.phase),
+        0.4,
+        1.95
+      );
+    }
 
     for (const system of this.solarSystems) {
       for (const planet of system.planets) {
@@ -411,6 +424,53 @@ export class SpaceEnvironment {
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Directional wind streamlines & chevrons so players read wind direction ahead.
+      this._renderWindZoneVectors(ctx, sx, sy, region);
+    }
+    ctx.restore();
+  }
+
+  _renderWindZoneVectors(ctx, sx, sy, region) {
+    const dirX = Math.cos(region.angle);
+    const dirY = Math.sin(region.angle);
+    const perpX = -dirY;
+    const perpY = dirX;
+    const flowOffset = ((this.time * 42 * region.strength) % 120) - 60;
+    const lanes = [-0.45, 0, 0.45];
+
+    ctx.save();
+    ctx.strokeStyle = region.ringColor;
+    ctx.fillStyle = region.ringColor;
+    ctx.lineWidth = 1.5;
+
+    for (const lane of lanes) {
+      const lx = sx + perpX * region.radius * lane;
+      const ly = sy + perpY * region.radius * lane;
+      for (let step = -1; step <= 1; step += 1) {
+        const distAlong = step * 160 + flowOffset;
+        const cx = lx + dirX * distAlong;
+        const cy = ly + dirY * distAlong;
+        const arrowLen = 16 + region.strength * 10;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - dirX * arrowLen * 0.5, cy - dirY * arrowLen * 0.5);
+        ctx.lineTo(cx + dirX * arrowLen * 0.5, cy + dirY * arrowLen * 0.5);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + dirX * (arrowLen * 0.5 + 5), cy + dirY * (arrowLen * 0.5 + 5));
+        ctx.lineTo(
+          cx + dirX * (arrowLen * 0.5 - 3) + perpX * 4,
+          cy + dirY * (arrowLen * 0.5 - 3) + perpY * 4
+        );
+        ctx.lineTo(
+          cx + dirX * (arrowLen * 0.5 - 3) - perpX * 4,
+          cy + dirY * (arrowLen * 0.5 - 3) - perpY * 4
+        );
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -825,41 +885,91 @@ export class SpaceEnvironment {
         name: "Solis Tailstream",
         x: 240,
         y: -160,
-        radius: 820,
+        radius: 780,
+        baseAngle: 2.65,
         angle: 2.65,
+        baseStrength: 1.18,
         strength: 1.18,
+        oscAmp: 0.18,
+        oscSpeed: 0.24,
+        phase: 0.2,
         tint: "rgba(255, 206, 118, 0.07)",
-        ringColor: "rgba(255, 206, 118, 0.2)",
+        ringColor: "rgba(255, 206, 118, 0.24)",
       },
       {
         name: "Azure Jetstream",
         x: -1100,
         y: 560,
-        radius: 860,
+        radius: 820,
+        baseAngle: -0.45,
         angle: -0.45,
-        strength: 1.38,
+        baseStrength: 1.56,
+        strength: 1.56,
+        oscAmp: 0.22,
+        oscSpeed: 0.34,
+        phase: 1.4,
         tint: "rgba(92, 212, 255, 0.08)",
-        ringColor: "rgba(92, 212, 255, 0.22)",
+        ringColor: "rgba(92, 212, 255, 0.26)",
       },
       {
         name: "Nebula Doldrums",
         x: -880,
         y: -960,
-        radius: 780,
+        radius: 760,
+        baseAngle: 1.45,
         angle: 1.45,
-        strength: 0.72,
+        baseStrength: 0.58,
+        strength: 0.58,
+        oscAmp: 0.42,
+        oscSpeed: 0.18,
+        phase: 2.3,
         tint: "rgba(164, 118, 255, 0.07)",
-        ringColor: "rgba(164, 118, 255, 0.18)",
+        ringColor: "rgba(164, 118, 255, 0.22)",
       },
       {
         name: "Ember Crosswind",
         x: 1280,
         y: 940,
-        radius: 840,
+        radius: 820,
+        baseAngle: -2.1,
         angle: -2.1,
-        strength: 1.28,
+        baseStrength: 1.38,
+        strength: 1.38,
+        oscAmp: 0.26,
+        oscSpeed: 0.3,
+        phase: 0.9,
         tint: "rgba(255, 132, 92, 0.07)",
-        ringColor: "rgba(255, 132, 92, 0.2)",
+        ringColor: "rgba(255, 132, 92, 0.24)",
+      },
+      {
+        name: "Helios Gale",
+        x: 1120,
+        y: -1250,
+        radius: 780,
+        baseAngle: 0.58,
+        angle: 0.58,
+        baseStrength: 1.72,
+        strength: 1.72,
+        oscAmp: 0.2,
+        oscSpeed: 0.38,
+        phase: 3.1,
+        tint: "rgba(255, 224, 138, 0.08)",
+        ringColor: "rgba(255, 224, 138, 0.26)",
+      },
+      {
+        name: "Polar Shear",
+        x: -120,
+        y: 1480,
+        radius: 800,
+        baseAngle: -1.18,
+        angle: -1.18,
+        baseStrength: 0.94,
+        strength: 0.94,
+        oscAmp: 0.36,
+        oscSpeed: 0.28,
+        phase: 4.2,
+        tint: "rgba(104, 232, 198, 0.07)",
+        ringColor: "rgba(104, 232, 198, 0.24)",
       },
     ];
   }

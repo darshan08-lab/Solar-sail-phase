@@ -382,6 +382,24 @@ body {
   font-weight: 650;
 }
 
+.nav-subrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.nav-dest {
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.nav-tack {
+  color: var(--accent-solar);
+}
+
 .hud-top-actions {
   display: flex;
   align-items: center;

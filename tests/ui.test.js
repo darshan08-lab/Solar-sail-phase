@@ -74,6 +74,7 @@ function createMockDomEnv() {
     "hud-speed-bar",
     "hud-sail-angle",
     "hud-sail-needle",
+    "hud-recommended-sail",
     "hud-wind",
     "hud-wind-bar",
     "hud-wind-arrow",
@@ -86,6 +87,8 @@ function createMockDomEnv() {
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
+    "hud-destination",
+    "hud-tacking-mode",
     "touch-controls",
     "btn-steer-left",
     "btn-brake",
@@ -169,6 +172,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-speed-bar",
     "hud-sail-angle",
     "hud-sail-needle",
+    "hud-recommended-sail",
     "hud-wind",
     "hud-wind-bar",
     "hud-wind-arrow",
@@ -181,6 +185,8 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
+    "hud-destination",
+    "hud-tacking-mode",
     "touch-controls",
     "btn-steer-left",
     "btn-brake",
@@ -311,6 +317,9 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.equal(elements.get("gameplay-hud").hidden, false);
   assert.ok(elements.get("hud-speed").textContent.includes("km/s"));
   assert.ok(elements.get("hud-sail-angle").textContent.includes("°"));
+  assert.ok(elements.get("hud-recommended-sail").textContent.includes("Opt:"));
+  assert.ok(elements.get("hud-destination").textContent.includes("Solis Relay Alpha"));
+  assert.ok(elements.get("hud-tacking-mode").textContent.length > 0);
   assert.ok(elements.get("hud-wind").textContent.includes("mN/m²"));
   assert.ok(elements.get("hud-efficiency").textContent.includes("capture"));
   assert.ok(elements.get("hud-wind-arrow").style.transform.includes("deg"));
