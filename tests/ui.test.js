@@ -76,6 +76,8 @@ function createMockDomEnv() {
     "hud-sail-needle",
     "hud-wind",
     "hud-wind-bar",
+    "hud-wind-arrow",
+    "hud-efficiency",
     "hud-energy",
     "hud-energy-bar",
     "hud-distance",
@@ -167,6 +169,8 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-sail-needle",
     "hud-wind",
     "hud-wind-bar",
+    "hud-wind-arrow",
+    "hud-efficiency",
     "hud-energy",
     "hud-energy-bar",
     "hud-distance",
@@ -304,6 +308,8 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.ok(elements.get("hud-speed").textContent.includes("km/s"));
   assert.ok(elements.get("hud-sail-angle").textContent.includes("°"));
   assert.ok(elements.get("hud-wind").textContent.includes("mN/m²"));
+  assert.ok(elements.get("hud-efficiency").textContent.includes("capture"));
+  assert.ok(elements.get("hud-wind-arrow").style.transform.includes("deg"));
   assert.ok(elements.get("hud-energy").textContent.includes("%"));
   assert.ok(elements.get("hud-distance").textContent.includes("km"));
   assert.equal(elements.get("hud-objective-title").textContent, "Catch the Solar Wind");

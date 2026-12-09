@@ -418,6 +418,34 @@ body {
   align-items: center;
 }
 
+.gauge-wind-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.wind-compass {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.wind-arrow {
+  transform-origin: 18px 18px;
+  transition: transform 90ms linear;
+}
+
+.wind-arrow line {
+  stroke: var(--accent-solar);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.wind-arrow polygon {
+  fill: var(--accent-solar);
+}
+
 .gauge-text-col {
   display: flex;
   flex-direction: column;

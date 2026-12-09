@@ -27,6 +27,8 @@ export class GameplayHudUI {
     this.sailNeedleEl = doc?.getElementById("hud-sail-needle") ?? null;
     this.windEl = doc?.getElementById("hud-wind") ?? null;
     this.windBarEl = doc?.getElementById("hud-wind-bar") ?? null;
+    this.windArrowEl = doc?.getElementById("hud-wind-arrow") ?? null;
+    this.sailEfficiencyEl = doc?.getElementById("hud-efficiency") ?? null;
     this.energyEl = doc?.getElementById("hud-energy") ?? null;
     this.energyBarEl = doc?.getElementById("hud-energy-bar") ?? null;
     this.distanceEl = doc?.getElementById("hud-distance") ?? null;
@@ -148,6 +150,12 @@ export class GameplayHudUI {
     }
     if (this.windBarEl) {
       this.windBarEl.style.width = `${windPct}%`;
+    }
+    if (this.windArrowEl && telemetry.solarWindAngleDeg != null) {
+      this.windArrowEl.style.transform = `rotate(${telemetry.solarWindAngleDeg}deg)`;
+    }
+    if (this.sailEfficiencyEl && telemetry.sailEfficiencyPct != null) {
+      this.sailEfficiencyEl.textContent = `${telemetry.sailEfficiencyPct}% capture`;
     }
 
     if (this.energyEl) {

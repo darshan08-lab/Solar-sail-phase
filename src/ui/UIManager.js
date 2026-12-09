@@ -134,6 +134,10 @@ export class UIManager {
         this.audio.playObjectiveComplete();
         this.saveCurrentRun();
       }),
+      events.on("beacon:collected", () => {
+        this.audio.playObjectiveComplete();
+        this.saveCurrentRun();
+      }),
       events.on("ship:collision", () => {
         this.audio.playCollision();
       })

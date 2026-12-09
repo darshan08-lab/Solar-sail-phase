@@ -1,4 +1,5 @@
 import { clamp, lerp } from "../utils/math.js";
+import { computeSolarSailForce } from "../physics/SolarSailPhysics.js";
 
 /**
  * Normalize an angle in radians into [-PI, PI].
@@ -13,29 +14,34 @@ export function normalizeAngle(angle) {
 }
 
 /**
- * Controllable spacecraft equipped with an adjustable, animated solar sail.
+ * Controllable spacecraft propelled by solar radiation pressure on its adjustable sail.
  */
 export class Spaceship {
   /**
    * @param {object} [options]
    * @param {number} [options.x=0]
    * @param {number} [options.y=0]
-   * @param {number} [options.rotation=-0.45]
+   * @param {number} [options.vx=12]
+   * @param {number} [options.vy=4]
+   * @param {number} [options.rotation=-0.35]
    * @param {number} [options.sailAngle=12]
+   * @param {number} [options.mass=1.2]
    * @param {number} [options.energy=85]
    * @param {number} [options.collisionRadius=26]
    */
   constructor(options = {}) {
     this.x = options.x ?? 0;
     this.y = options.y ?? 0;
-    this.vx = options.vx ?? 18;
-    this.vy = options.vy ?? -6;
+    this.vx = options.vx ?? 12;
+    this.vy = options.vy ?? 4;
+    this.mass = options.mass ?? 1.2;
     this.rotation = options.rotation ?? -0.35;
     this.angularVelocity = 0;
 
     this.sailAngle = options.sailAngle ?? 12;
     this.visualSailAngle = this.sailAngle;
     this.sailBillow = 0.6;
+    this.sailDeployment = 1;
     this.bankTilt = 0;
 
     this.energy = options.energy ?? 85;
@@ -47,24 +53,40 @@ export class Spaceship {
     this.isDraggingSail = false;
     this.hitFlashTimer = 0;
     this.invulnerableTimer = 0;
+
     this.solarCapture = 0.85;
+    this.sailEfficiency = 0.72;
+    this.lastForce = {
+      forceX: 0,
+      forceY: 0,
+      accelX: 0,
+      accelY: 0,
+      forceMagnitude: 0,
+      pushNormalX: 1,
+      pushNormalY: 0,
+      cosAlpha: 0.85,
+      efficiency: 0.72,
+      incidenceDeg: 30,
+    };
+
     this._animTime = 0;
-    this._exhaustParticles = [];
+    this._photonSparks = [];
   }
 
   /**
-   * Reset ship position, velocity, orientation, and sail state.
+   * Reset ship position, momentum, orientation, and sail state.
    */
   reset() {
     this.x = 0;
     this.y = 0;
-    this.vx = 18;
-    this.vy = -6;
+    this.vx = 12;
+    this.vy = 4;
     this.rotation = -0.35;
     this.angularVelocity = 0;
     this.sailAngle = 12;
     this.visualSailAngle = 12;
     this.sailBillow = 0.6;
+    this.sailDeployment = 1;
     this.bankTilt = 0;
     this.energy = 85;
     this.isBoosting = false;
@@ -72,7 +94,7 @@ export class Spaceship {
     this.isDraggingSail = false;
     this.hitFlashTimer = 0;
     this.invulnerableTimer = 0;
-    this._exhaustParticles = [];
+    this._photonSparks = [];
   }
 
   /**
@@ -92,18 +114,23 @@ export class Spaceship {
   }
 
   /**
-   * Aim the solar sail toward a world or screen-relative target angle in radians.
-   * Converts world/screen target direction into the sail's local [-80, 80] gimbal range.
+   * Aim the solar sail normal toward a target world angle in radians.
+   * Handles double-sided sail symmetry so aiming never snaps awkwardly at +/-180 deg.
    * @param {number} targetAngleRad
    */
   aimSailTowardAngle(targetAngleRad) {
-    const relativeRad = normalizeAngle(targetAngleRad - this.rotation);
+    let relativeRad = normalizeAngle(targetAngleRad - this.rotation);
+    if (relativeRad > Math.PI * 0.5) {
+      relativeRad -= Math.PI;
+    } else if (relativeRad < -Math.PI * 0.5) {
+      relativeRad += Math.PI;
+    }
     const relativeDeg = (relativeRad * 180) / Math.PI;
     this.setSailAngle(clamp(relativeDeg, -80, 80));
   }
 
   /**
-   * Return current scalar speed in game units/s.
+   * Return current scalar speed in world units/s.
    * @returns {number}
    */
   getSpeed() {
@@ -111,12 +138,36 @@ export class Spaceship {
   }
 
   /**
-   * Apply steering, thrust/brake, and sail-trim inputs, then advance 2D physics & animations.
+   * Return current linear momentum vector p = m * v.
+   * @returns {{ px: number, py: number, magnitude: number }}
+   */
+  getMomentum() {
+    const px = this.mass * this.vx;
+    const py = this.mass * this.vy;
+    return {
+      px,
+      py,
+      magnitude: Math.hypot(px, py),
+    };
+  }
+
+  /**
+   * Return sail normal angle in world space (radians).
+   * @returns {number}
+   */
+  getSailWorldAngle() {
+    return normalizeAngle(this.rotation + (this.visualSailAngle * Math.PI) / 180);
+  }
+
+  /**
+   * Apply rotational controls, calculate sail-angle-dependent solar wind force,
+   * and integrate momentum, velocity, inertia, and animations.
+   *
    * @param {object} controls
    * @param {number} [controls.turn=0] -1 left, +1 right
-   * @param {number} [controls.sailDelta=0] degrees/sec adjustment multiplier
-   * @param {boolean} [controls.boost=false]
-   * @param {boolean} [controls.brake=false]
+   * @param {number} [controls.sailDelta=0] -1..+1 sail trim rate
+   * @param {boolean} [controls.boost=false] Solar concentrator overdrive (amplifies sail pressure)
+   * @param {boolean} [controls.brake=false] Furls sail and engages magnetic eddy brake
    * @param {number} dt
    * @param {object} solarWind
    * @param {number} solarWind.strength
@@ -134,14 +185,14 @@ export class Spaceship {
     const boostRequested = Boolean(controls?.boost);
     const brakeRequested = Boolean(controls?.brake);
 
-    // Smooth rotational acceleration and damping.
+    // Spacecraft rotational torque & angular inertia damping.
     const angularAccel = 5.4;
     const angularDamping = 4.2;
     this.angularVelocity += turn * angularAccel * dt;
     this.angularVelocity *= Math.exp(-angularDamping * dt);
     this.rotation = normalizeAngle(this.rotation + this.angularVelocity * dt);
 
-    // Optional keyboard/button sail angle trim.
+    // Sail angle trim.
     if (sailDelta !== 0) {
       this.adjustSailAngle(sailDelta * 95 * dt);
     }
@@ -155,61 +206,66 @@ export class Spaceship {
       reducedMotion ? 1 : Math.min(1, dt * 9)
     );
 
-    // Sail world orientation & solar photon thrust calculation.
-    const sailWorldRad = this.rotation + (this.visualSailAngle * Math.PI) / 180;
-    const sailNormalX = Math.cos(sailWorldRad);
-    const sailNormalY = Math.sin(sailWorldRad);
-
-    // Alignment between sail normal and incoming solar wind vector.
-    const windDot =
-      sailNormalX * solarWind.directionX + sailNormalY * solarWind.directionY;
-    this.solarCapture = Math.max(0.12, Math.abs(windDot));
-
-    const targetBillow = clamp(0.25 + this.solarCapture * 0.85, 0.2, 1.15);
-    this.sailBillow = lerp(
-      this.sailBillow,
-      targetBillow,
-      reducedMotion ? 1 : Math.min(1, dt * 7)
-    );
-
-    // Photon radiation force pushes along the ship heading & sail normal blend.
-    const headingX = Math.cos(this.rotation);
-    const headingY = Math.sin(this.rotation);
-    const solarForce = solarWind.strength * this.solarCapture * 42;
-    const thrustDirX = lerp(solarWind.directionX, headingX, 0.72);
-    const thrustDirY = lerp(solarWind.directionY, headingY, 0.72);
-    const thrustLen = Math.hypot(thrustDirX, thrustDirY) || 1;
-
-    this.vx += (thrustDirX / thrustLen) * solarForce * dt;
-    this.vy += (thrustDirY / thrustLen) * solarForce * dt;
-
-    // Capacitor boost & retro-brake thrusters.
+    // Solar concentrator overdrive amplifies effective sail area (still wind-driven).
     this.isBoosting = boostRequested && this.energy > 1.5;
     this.isBraking = brakeRequested && !this.isBoosting;
 
+    const targetDeployment = this.isBraking ? 0.18 : this.isBoosting ? 1.55 : 1.0;
+    this.sailDeployment = lerp(
+      this.sailDeployment,
+      targetDeployment,
+      reducedMotion ? 1 : Math.min(1, dt * 10)
+    );
+
+    // Calculate pure solar radiation force from sail angle vs wind vector.
+    const sailWorldAngle = this.getSailWorldAngle();
+    const force = computeSolarSailForce({
+      sailWorldAngle,
+      windStrength: solarWind.strength,
+      windDirectionX: solarWind.directionX,
+      windDirectionY: solarWind.directionY,
+      baseForce: 84,
+      reflectivity: 0.9,
+      mass: this.mass,
+      deployment: this.sailDeployment,
+    });
+
+    this.lastForce = force;
+    this.solarCapture = force.cosAlpha;
+    this.sailEfficiency = force.efficiency;
+
+    // Apply acceleration from solar wind pressure onto ship velocity (momentum conservation).
+    this.vx += force.accelX * dt;
+    this.vy += force.accelY * dt;
+
     if (this.isBoosting) {
-      const boostAccel = 145;
-      this.vx += headingX * boostAccel * dt;
-      this.vy += headingY * boostAccel * dt;
-      this.energy = clamp(this.energy - 22 * dt, 0, 100);
-      this._spawnExhaust(headingX, headingY);
+      this.energy = clamp(this.energy - 20 * dt, 0, 100);
+      if (force.efficiency > 0.1) {
+        this._spawnPhotonSpark(force.pushNormalX, force.pushNormalY);
+      }
     } else {
-      const recharge = 3.2 + this.solarCapture * 5.8;
+      const recharge = 2.8 + force.cosAlpha * 6.4;
       this.energy = clamp(this.energy + recharge * dt, 0, 100);
     }
 
-    if (this.isBraking) {
-      const brakeFactor = Math.exp(-2.8 * dt);
-      this.vx *= brakeFactor;
-      this.vy *= brakeFactor;
-    } else {
-      // Subtle space drag so speed settles comfortably at cruise equilibrium.
-      const cruiseDrag = Math.exp(-0.28 * dt);
-      this.vx *= cruiseDrag;
-      this.vy *= cruiseDrag;
-    }
+    // Dynamic sail billow responds to live solar pressure & deployment.
+    const targetBillow = clamp(
+      0.15 + force.efficiency * 0.95 * Math.min(1.25, this.sailDeployment),
+      0.1,
+      1.25
+    );
+    this.sailBillow = lerp(
+      this.sailBillow,
+      targetBillow,
+      reducedMotion ? 1 : Math.min(1, dt * 8)
+    );
 
-    // Clamp max velocity.
+    // Space inertia: very light vacuum drag during normal sailing; stronger eddy brake when braking.
+    const dragCoeff = this.isBraking ? 2.4 : 0.08;
+    const dragFactor = Math.exp(-dragCoeff * dt);
+    this.vx *= dragFactor;
+    this.vy *= dragFactor;
+
     const speed = this.getSpeed();
     if (speed > this.maxSpeed) {
       const ratio = this.maxSpeed / speed;
@@ -217,11 +273,11 @@ export class Spaceship {
       this.vy *= ratio;
     }
 
-    // Integrate world position.
+    // Integrate world position from velocity.
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    this._updateExhaustParticles(dt);
+    this._updatePhotonSparks(dt);
   }
 
   /**
@@ -256,7 +312,7 @@ export class Spaceship {
   }
 
   /**
-   * Render the spacecraft, animated solar sail, thruster plumes, and direction indicators.
+   * Render the spacecraft, animated solar sail, force vectors, and direction indicators.
    * @param {CanvasRenderingContext2D} ctx
    * @param {{ x: number, y: number }} camera
    * @param {{ width: number, height: number }} viewport
@@ -269,13 +325,13 @@ export class Spaceship {
     const minDim = Math.min(viewport.width, viewport.height);
     const scale = clamp(minDim / 720, 0.78, 1.2);
 
-    this._renderExhaustParticles(ctx, camera, viewport);
+    this._renderPhotonSparks(ctx, camera, viewport);
 
     ctx.save();
     ctx.translate(screenX, screenY);
     ctx.scale(scale, scale);
 
-    // 1. Diegetic direction indicators (Velocity vector, Heading arrow, Sail drag arc).
+    // 1. Diegetic direction & solar thrust indicators.
     this._renderDirectionIndicators(ctx, solarWind);
 
     // 2. Ship orientation & banking transform.
@@ -285,28 +341,25 @@ export class Spaceship {
     const bankScaleY = 1 - Math.abs(this.bankTilt) * 0.28;
     ctx.scale(1, bankScaleY);
 
-    // Boost plasma cone behind stern.
+    // Concentrator field aura when solar overdrive is active.
     if (this.isBoosting) {
-      const flicker = reducedMotion ? 1 : 0.88 + 0.18 * Math.sin(this._animTime * 42);
-      const plume = ctx.createRadialGradient(-24, 0, 2, -46, 0, 40 * flicker);
-      plume.addColorStop(0, "rgba(154, 234, 255, 0.95)");
-      plume.addColorStop(0.45, "rgba(86, 174, 255, 0.45)");
-      plume.addColorStop(1, "rgba(86, 174, 255, 0)");
-      ctx.fillStyle = plume;
+      const flicker = reducedMotion ? 1 : 0.9 + 0.14 * Math.sin(this._animTime * 36);
+      const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 56 * flicker);
+      aura.addColorStop(0, "rgba(120, 232, 255, 0.28)");
+      aura.addColorStop(0.55, "rgba(255, 214, 118, 0.18)");
+      aura.addColorStop(1, "rgba(86, 174, 255, 0)");
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(-34, 0, 40 * flicker, 0, Math.PI * 2);
+      ctx.arc(0, 0, 56 * flicker, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Retro-brake bow puffs when braking.
+    // Eddy-brake visual ring when furling sail to slow down.
     if (this.isBraking) {
-      ctx.strokeStyle = "rgba(148, 224, 255, 0.72)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(148, 224, 255, 0.55)";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(22, -6);
-      ctx.lineTo(36, -15);
-      ctx.moveTo(22, 6);
-      ctx.lineTo(36, 15);
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -314,7 +367,8 @@ export class Spaceship {
     this._renderSolarSail(ctx, reducedMotion);
 
     // 4. Spacecraft hull & cockpit core.
-    const isFlashing = this.hitFlashTimer > 0 && Math.floor(this.hitFlashTimer * 28) % 2 === 0;
+    const isFlashing =
+      this.hitFlashTimer > 0 && Math.floor(this.hitFlashTimer * 28) % 2 === 0;
     ctx.fillStyle = isFlashing ? "#ff9898" : "#dcebff";
     ctx.beginPath();
     ctx.moveTo(28, 0);
@@ -326,7 +380,6 @@ export class Spaceship {
     ctx.closePath();
     ctx.fill();
 
-    // Central spine & cockpit beacon.
     ctx.strokeStyle = "#8ab4e8";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -345,16 +398,23 @@ export class Spaceship {
 
   _renderSolarSail(ctx, reducedMotion) {
     const sailRad = (this.visualSailAngle * Math.PI) / 180;
-    const flutter = reducedMotion ? 0 : Math.sin(this._animTime * 4.5) * 2.2;
-    const billowDepth = 20 + this.sailBillow * 16 + flutter;
-    const spanHalf = 66;
+    const flutter = reducedMotion
+      ? 0
+      : Math.sin(this._animTime * 4.5) * 2.0 * this.sailEfficiency;
+    const spanScale = clamp(this.sailDeployment, 0.35, 1.15);
+    const spanHalf = 66 * spanScale;
+    const billowDepth = (14 + this.sailBillow * 18 + flutter) * spanScale;
 
     ctx.save();
     ctx.rotate(sailRad);
 
-    // Outer photon shimmer halo along sail membrane.
-    const sheenAlpha = 0.25 + this.solarCapture * 0.55;
-    const sailGrad = ctx.createLinearGradient(-billowDepth * 0.5, -spanHalf, 16, spanHalf);
+    const sheenAlpha = 0.22 + this.sailEfficiency * 0.62;
+    const sailGrad = ctx.createLinearGradient(
+      -billowDepth * 0.5,
+      -spanHalf,
+      16,
+      spanHalf
+    );
     sailGrad.addColorStop(0, `rgba(255, 240, 186, ${sheenAlpha})`);
     sailGrad.addColorStop(0.5, `rgba(255, 196, 94, ${sheenAlpha * 0.85})`);
     sailGrad.addColorStop(1, `rgba(255, 140, 68, ${sheenAlpha * 0.65})`);
@@ -372,7 +432,6 @@ export class Spaceship {
     ctx.fill();
     ctx.stroke();
 
-    // Structural carbon spars & center boom.
     ctx.strokeStyle = "rgba(196, 222, 255, 0.68)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -388,7 +447,7 @@ export class Spaceship {
   }
 
   _renderDirectionIndicators(ctx, solarWind) {
-    // Ship forward heading guide + chevron.
+    // 1. Ship forward heading guide + cyan chevron.
     ctx.save();
     ctx.rotate(this.rotation);
     ctx.strokeStyle = "rgba(92, 225, 255, 0.42)";
@@ -410,32 +469,55 @@ export class Spaceship {
     ctx.fill();
     ctx.restore();
 
-    // Velocity drift vector chevron when ship has speed.
+    // 2. Velocity / Momentum vector chevron (emerald).
     const speed = this.getSpeed();
-    if (speed > 4) {
+    if (speed > 2) {
       const velAngle = Math.atan2(this.vy, this.vx);
-      const vectorDist = clamp(42 + speed * 0.16, 44, 72);
+      const vectorDist = clamp(40 + speed * 0.18, 42, 76);
       ctx.save();
       ctx.rotate(velAngle);
-      ctx.strokeStyle = "rgba(94, 227, 161, 0.58)";
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(94, 227, 161, 0.65)";
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(32, 0);
+      ctx.moveTo(30, 0);
       ctx.lineTo(vectorDist, 0);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(94, 227, 161, 0.88)";
+      ctx.fillStyle = "rgba(94, 227, 161, 0.92)";
       ctx.beginPath();
-      ctx.arc(vectorDist + 3, 0, 2.5, 0, Math.PI * 2);
+      ctx.arc(vectorDist + 3, 0, 2.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // Sail angle arc + drag indicator ring.
-    const sailWorldRad = this.rotation + (this.visualSailAngle * Math.PI) / 180;
+    // 3. Directional Solar Sail Thrust vector (amber-gold arrow showing resultant acceleration).
+    if (this.lastForce.forceMagnitude > 2) {
+      const thrustAngle = Math.atan2(this.lastForce.forceY, this.lastForce.forceX);
+      const thrustLen = clamp(32 + this.lastForce.efficiency * 34, 32, 68);
+      ctx.save();
+      ctx.rotate(thrustAngle);
+      ctx.strokeStyle = "rgba(255, 212, 121, 0.82)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(28, 0);
+      ctx.lineTo(thrustLen, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffd479";
+      ctx.beginPath();
+      ctx.moveTo(thrustLen + 7, 0);
+      ctx.lineTo(thrustLen - 2, -4);
+      ctx.lineTo(thrustLen - 2, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Sail gimbal arc + solar wind inflow vector indicator.
+    const sailWorldRad = this.getSailWorldAngle();
     ctx.save();
     ctx.strokeStyle = this.isDraggingSail
-      ? "rgba(255, 212, 121, 0.55)"
+      ? "rgba(255, 212, 121, 0.58)"
       : "rgba(255, 212, 121, 0.22)";
     ctx.lineWidth = this.isDraggingSail ? 2 : 1.2;
     ctx.beginPath();
@@ -448,7 +530,6 @@ export class Spaceship {
     );
     ctx.stroke();
 
-    // Sail normal pointer tick on the arc.
     ctx.fillStyle = "#ffd479";
     ctx.beginPath();
     ctx.arc(
@@ -460,41 +541,47 @@ export class Spaceship {
     );
     ctx.fill();
 
-    // Solar wind flow indicator arrow orbiting outside the arc.
+    // Solar wind inflow arrow pointing in the direction of wind flow.
     const windAngle = Math.atan2(solarWind.directionY, solarWind.directionX);
     ctx.rotate(windAngle);
-    ctx.fillStyle = "rgba(255, 198, 108, 0.75)";
+    ctx.strokeStyle = "rgba(255, 178, 88, 0.68)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-70, 0);
-    ctx.lineTo(-80, -4);
-    ctx.lineTo(-78, 0);
-    ctx.lineTo(-80, 4);
+    ctx.moveTo(-92, 0);
+    ctx.lineTo(-74, 0);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 198, 108, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(-69, 0);
+    ctx.lineTo(-78, -4.5);
+    ctx.lineTo(-76, 0);
+    ctx.lineTo(-78, 4.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
 
-  _spawnExhaust(headingX, headingY) {
-    if (this._exhaustParticles.length >= 28) {
+  _spawnPhotonSpark(pushX, pushY) {
+    if (this._photonSparks.length >= 24) {
       return;
     }
-    this._exhaustParticles.push({
-      x: this.x - headingX * 26,
-      y: this.y - headingY * 26,
-      vx: this.vx - headingX * 95 + (Math.random() - 0.5) * 28,
-      vy: this.vy - headingY * 95 + (Math.random() - 0.5) * 28,
-      life: 0.35,
-      maxLife: 0.35,
-      size: 2.8,
+    this._photonSparks.push({
+      x: this.x - pushX * 14 + (Math.random() - 0.5) * 28,
+      y: this.y - pushY * 14 + (Math.random() - 0.5) * 28,
+      vx: this.vx + pushX * 70 + (Math.random() - 0.5) * 24,
+      vy: this.vy + pushY * 70 + (Math.random() - 0.5) * 24,
+      life: 0.36,
+      maxLife: 0.36,
+      size: 2.6,
     });
   }
 
-  _updateExhaustParticles(dt) {
-    for (let i = this._exhaustParticles.length - 1; i >= 0; i -= 1) {
-      const p = this._exhaustParticles[i];
+  _updatePhotonSparks(dt) {
+    for (let i = this._photonSparks.length - 1; i >= 0; i -= 1) {
+      const p = this._photonSparks[i];
       p.life -= dt;
       if (p.life <= 0) {
-        this._exhaustParticles.splice(i, 1);
+        this._photonSparks.splice(i, 1);
         continue;
       }
       p.x += p.vx * dt;
@@ -502,14 +589,14 @@ export class Spaceship {
     }
   }
 
-  _renderExhaustParticles(ctx, camera, viewport) {
+  _renderPhotonSparks(ctx, camera, viewport) {
     ctx.save();
-    for (const p of this._exhaustParticles) {
+    for (const p of this._photonSparks) {
       const sx = viewport.width * 0.5 + (p.x - camera.x);
       const sy = viewport.height * 0.5 + (p.y - camera.y);
       const alpha = clamp(p.life / p.maxLife, 0, 1);
-      ctx.globalAlpha = alpha * 0.7;
-      ctx.fillStyle = "#7be2ff";
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.fillStyle = "#ffe39a";
       ctx.beginPath();
       ctx.arc(sx, sy, p.size * alpha, 0, Math.PI * 2);
       ctx.fill();
