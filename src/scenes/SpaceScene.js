@@ -1,11 +1,13 @@
+import { GalaxyBackdrop } from "../world/GalaxyBackdrop.js";
 import { Starfield } from "../world/Starfield.js";
 import { DistantPlanets } from "../world/DistantPlanets.js";
 
 /**
- * Main Phase 1 deep-space scene displaying the responsive cosmic backdrop.
+ * Animated deep-space and spiral-galaxy scene powering the Main Menu backdrop.
  */
 export class SpaceScene {
   constructor() {
+    this.galaxy = new GalaxyBackdrop();
     this.starfield = new Starfield();
     this.planets = new DistantPlanets();
     this.elapsedTime = 0;
@@ -20,6 +22,14 @@ export class SpaceScene {
   }
 
   /**
+   * Apply graphics quality or motion settings to background layers.
+   * @param {object} settings
+   */
+  applySettings(settings) {
+    this.galaxy.applySettings(settings);
+  }
+
+  /**
    * Synchronize world layers when the canvas viewport changes.
    * @param {object} viewport
    */
@@ -29,24 +39,26 @@ export class SpaceScene {
   }
 
   /**
-   * Advance stars and distant celestial bodies.
+   * Advance galaxy, stars, and distant celestial bodies.
    * @param {number} dt
    * @param {object} frameContext
    */
   update(dt, frameContext) {
     this.elapsedTime += dt;
     const input = frameContext?.input ?? null;
+    this.galaxy.update(dt, input);
     this.starfield.update(dt, input);
     this.planets.update(dt, input);
   }
 
   /**
-   * Render deep-space gradient, starfield layers, and distant planets.
+   * Render deep-space gradient, spiral galaxy, starfield layers, and distant planets.
    * @param {CanvasRenderingContext2D} ctx
    * @param {{ width: number, height: number }} viewport
    */
   render(ctx, viewport) {
     this._renderBackdrop(ctx, viewport);
+    this.galaxy.render(ctx, viewport);
     this.starfield.render(ctx, viewport);
     this.planets.render(ctx, viewport);
   }

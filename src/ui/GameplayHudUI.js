@@ -1,0 +1,206 @@
+import { clamp } from "../utils/math.js";
+
+/**
+ * Controls the Gameplay HUD metrics, header controls, and touch flight pad.
+ */
+export class GameplayHudUI {
+  /**
+   * @param {object} options
+   * @param {Document} [options.doc]
+   * @param {() => void} options.onPause
+   * @param {() => void} options.onToggleSound
+   * @param {(dir: number) => void} options.onTouchSteer
+   * @param {(active: boolean) => void} options.onTouchBoost
+   */
+  constructor(options) {
+    const doc = options.doc ?? (typeof document !== "undefined" ? document : null);
+    this.doc = doc;
+    this.callbacks = options;
+
+    this.root = doc?.getElementById("gameplay-hud") ?? null;
+    this.pauseBtn = doc?.getElementById("btn-hud-pause") ?? null;
+    this.soundBtn = doc?.getElementById("btn-hud-sound") ?? null;
+
+    this.speedEl = doc?.getElementById("hud-speed") ?? null;
+    this.speedBarEl = doc?.getElementById("hud-speed-bar") ?? null;
+    this.sailAngleEl = doc?.getElementById("hud-sail-angle") ?? null;
+    this.sailNeedleEl = doc?.getElementById("hud-sail-needle") ?? null;
+    this.windEl = doc?.getElementById("hud-wind") ?? null;
+    this.windBarEl = doc?.getElementById("hud-wind-bar") ?? null;
+    this.energyEl = doc?.getElementById("hud-energy") ?? null;
+    this.energyBarEl = doc?.getElementById("hud-energy-bar") ?? null;
+    this.distanceEl = doc?.getElementById("hud-distance") ?? null;
+    this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
+    this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
+    this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
+
+    this.touchControlsEl = doc?.getElementById("touch-controls") ?? null;
+    this.steerLeftBtn = doc?.getElementById("btn-steer-left") ?? null;
+    this.steerRightBtn = doc?.getElementById("btn-steer-right") ?? null;
+    this.boostBtn = doc?.getElementById("btn-boost") ?? null;
+
+    this._cleanups = [];
+  }
+
+  /**
+   * Attach HUD button and touch-control listeners.
+   */
+  init() {
+    this._bindEvent(this.pauseBtn, "click", () => this.callbacks.onPause?.());
+    this._bindEvent(this.soundBtn, "click", () => this.callbacks.onToggleSound?.());
+
+    this._bindHoldButton(
+      this.steerLeftBtn,
+      () => this.callbacks.onTouchSteer?.(-1),
+      () => this.callbacks.onTouchSteer?.(0)
+    );
+    this._bindHoldButton(
+      this.steerRightBtn,
+      () => this.callbacks.onTouchSteer?.(1),
+      () => this.callbacks.onTouchSteer?.(0)
+    );
+    this._bindHoldButton(
+      this.boostBtn,
+      () => this.callbacks.onTouchBoost?.(true),
+      () => this.callbacks.onTouchBoost?.(false)
+    );
+  }
+
+  /**
+   * Show or hide the gameplay HUD.
+   * @param {boolean} visible
+   */
+  setVisible(visible) {
+    if (this.root) {
+      this.root.hidden = !visible;
+    }
+  }
+
+  /**
+   * Update sound button mute indicator.
+   * @param {boolean} muted
+   */
+  setMuted(muted) {
+    if (!this.soundBtn) {
+      return;
+    }
+    this.soundBtn.setAttribute("aria-pressed", String(muted));
+    this.soundBtn.dataset.muted = String(muted);
+    const label = this.soundBtn.querySelector(".sound-label");
+    if (label) {
+      label.textContent = muted ? "Muted" : "Sound";
+    } else {
+      this.soundBtn.textContent = muted ? "Muted" : "Sound";
+    }
+  }
+
+  /**
+   * Apply touch control visibility mode ("auto" | "on" | "off").
+   * @param {string} mode
+   */
+  setTouchControlsMode(mode) {
+    if (!this.touchControlsEl) {
+      return;
+    }
+    this.touchControlsEl.dataset.mode = mode || "auto";
+  }
+
+  /**
+   * Render live flight telemetry onto the HUD gauges.
+   * @param {object} telemetry
+   */
+  updateTelemetry(telemetry) {
+    if (!telemetry) {
+      return;
+    }
+
+    const speed = Number(telemetry.shipSpeed ?? 0);
+    const sailAngle = Number(telemetry.sailAngle ?? 0);
+    const windStrength = Number(telemetry.solarWindStrength ?? 0);
+    const windPct = clamp(Number(telemetry.solarWindPct ?? 0), 0, 100);
+    const energy = clamp(Number(telemetry.energy ?? 0), 0, 100);
+    const distance = Math.max(0, Number(telemetry.distanceTravelled ?? 0));
+    const progress = clamp(Number(telemetry.objectiveProgress ?? 0), 0, 1);
+
+    if (this.speedEl) {
+      this.speedEl.textContent = `${speed.toFixed(1)} km/s`;
+    }
+    if (this.speedBarEl) {
+      this.speedBarEl.style.width = `${clamp((speed / 65) * 100, 4, 100)}%`;
+    }
+
+    if (this.sailAngleEl) {
+      const sign = sailAngle > 0.5 ? "+" : "";
+      this.sailAngleEl.textContent = `${sign}${Math.round(sailAngle)}°`;
+    }
+    if (this.sailNeedleEl) {
+      this.sailNeedleEl.style.transform = `rotate(${sailAngle}deg)`;
+    }
+
+    if (this.windEl) {
+      this.windEl.textContent = `${windStrength.toFixed(2)} mN/m²`;
+    }
+    if (this.windBarEl) {
+      this.windBarEl.style.width = `${windPct}%`;
+    }
+
+    if (this.energyEl) {
+      this.energyEl.textContent = `${Math.round(energy)}%`;
+    }
+    if (this.energyBarEl) {
+      this.energyBarEl.style.width = `${energy}%`;
+      this.energyBarEl.dataset.low = String(energy < 22);
+    }
+
+    if (this.distanceEl) {
+      this.distanceEl.textContent = `${Math.round(distance).toLocaleString()} km`;
+    }
+
+    if (this.objectiveTitleEl && telemetry.objectiveTitle) {
+      this.objectiveTitleEl.textContent = telemetry.objectiveTitle;
+    }
+    if (this.objectiveTargetEl && telemetry.objectiveTargetKm != null) {
+      this.objectiveTargetEl.textContent = `${Math.round(distance).toLocaleString()} / ${Number(
+        telemetry.objectiveTargetKm
+      ).toLocaleString()} km`;
+    }
+    if (this.objectiveBarEl) {
+      this.objectiveBarEl.style.width = `${Math.round(progress * 100)}%`;
+    }
+  }
+
+  /**
+   * Release all DOM event listeners.
+   */
+  destroy() {
+    for (const off of this._cleanups) {
+      off();
+    }
+    this._cleanups = [];
+  }
+
+  _bindEvent(el, type, handler) {
+    if (!el || typeof el.addEventListener !== "function") {
+      return;
+    }
+    el.addEventListener(type, handler);
+    this._cleanups.push(() => el.removeEventListener?.(type, handler));
+  }
+
+  _bindHoldButton(el, onPress, onRelease) {
+    if (!el || typeof el.addEventListener !== "function") {
+      return;
+    }
+    const start = (e) => {
+      e.preventDefault?.();
+      onPress();
+    };
+    const end = () => onRelease();
+
+    this._bindEvent(el, "pointerdown", start);
+    this._bindEvent(el, "pointerup", end);
+    this._bindEvent(el, "pointercancel", end);
+    this._bindEvent(el, "pointerleave", end);
+    this._bindEvent(el, "blur", end);
+  }
+}

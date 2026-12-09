@@ -1,0 +1,364 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { Game } from "../src/engine/Game.js";
+import { StorageManager } from "../src/engine/StorageManager.js";
+import { AudioManager } from "../src/engine/AudioManager.js";
+import { SpaceScene } from "../src/scenes/SpaceScene.js";
+import { GameplayScene } from "../src/scenes/GameplayScene.js";
+import { UIManager } from "../src/ui/UIManager.js";
+import { createMockCanvas } from "./test-helpers.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+
+function createMockElement(id, extra = {}) {
+  const listeners = new Map();
+  const el = {
+    id,
+    hidden: false,
+    disabled: false,
+    textContent: "",
+    value: "",
+    checked: false,
+    dataset: {},
+    style: {},
+    attributes: {},
+    _soundLabel: null,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatch(type, event = {}) {
+      const payload = { target: el, preventDefault() {}, ...event };
+      for (const fn of listeners.get(type) ?? []) {
+        fn(payload);
+      }
+    },
+    setAttribute(name, val) {
+      this.attributes[name] = String(val);
+    },
+    getAttribute(name) {
+      return this.attributes[name] ?? null;
+    },
+    querySelector(selector) {
+      if (selector === ".sound-label") {
+        return this._soundLabel;
+      }
+      return null;
+    },
+    ...extra,
+  };
+  return el;
+}
+
+function createMockDomEnv() {
+  const ids = [
+    "main-menu",
+    "btn-play",
+    "btn-continue",
+    "continue-meta",
+    "btn-how-to-play",
+    "btn-settings",
+    "btn-menu-sound",
+    "gameplay-hud",
+    "btn-hud-pause",
+    "btn-hud-sound",
+    "hud-speed",
+    "hud-speed-bar",
+    "hud-sail-angle",
+    "hud-sail-needle",
+    "hud-wind",
+    "hud-wind-bar",
+    "hud-energy",
+    "hud-energy-bar",
+    "hud-distance",
+    "hud-objective-title",
+    "hud-objective-target",
+    "hud-objective-bar",
+    "touch-controls",
+    "btn-steer-left",
+    "btn-steer-right",
+    "btn-boost",
+    "pause-screen",
+    "btn-resume",
+    "btn-pause-settings",
+    "btn-pause-how-to-play",
+    "btn-pause-sound",
+    "btn-restart",
+    "btn-main-menu",
+    "pause-summary-distance",
+    "pause-summary-speed",
+    "pause-summary-objective",
+    "how-to-play-modal",
+    "btn-close-how-to-play",
+    "settings-modal",
+    "btn-close-settings",
+    "btn-reset-settings",
+    "setting-master-volume",
+    "setting-master-value",
+    "setting-music-volume",
+    "setting-music-value",
+    "setting-sfx-volume",
+    "setting-sfx-value",
+    "setting-muted",
+    "setting-quality",
+    "setting-reduced-motion",
+    "setting-touch-controls",
+  ];
+
+  const elements = new Map();
+  for (const id of ids) {
+    const soundLabel = id.endsWith("sound") ? { textContent: "" } : null;
+    elements.set(id, createMockElement(id, { _soundLabel: soundLabel }));
+  }
+
+  const winListeners = new Map();
+  const win = {
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, new Set());
+      winListeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      winListeners.get(type)?.delete(fn);
+    },
+    dispatchKey(code) {
+      for (const fn of winListeners.get("keydown") ?? []) {
+        fn({ code, repeat: false });
+      }
+    },
+  };
+
+  const doc = {
+    documentElement: { dataset: {} },
+    getElementById(id) {
+      return elements.get(id) ?? null;
+    },
+  };
+
+  return { doc, win, elements };
+}
+
+test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and Modals", () => {
+  const html = fs.readFileSync(path.join(rootDir, "index.html"), "utf8");
+  const requiredIds = [
+    "game-container",
+    "game-canvas",
+    "main-menu",
+    "btn-play",
+    "btn-continue",
+    "continue-meta",
+    "btn-how-to-play",
+    "btn-settings",
+    "btn-menu-sound",
+    "gameplay-hud",
+    "btn-hud-pause",
+    "btn-hud-sound",
+    "hud-speed",
+    "hud-speed-bar",
+    "hud-sail-angle",
+    "hud-sail-needle",
+    "hud-wind",
+    "hud-wind-bar",
+    "hud-energy",
+    "hud-energy-bar",
+    "hud-distance",
+    "hud-objective-title",
+    "hud-objective-target",
+    "hud-objective-bar",
+    "touch-controls",
+    "btn-steer-left",
+    "btn-steer-right",
+    "btn-boost",
+    "pause-screen",
+    "btn-resume",
+    "btn-pause-settings",
+    "btn-pause-how-to-play",
+    "btn-pause-sound",
+    "btn-restart",
+    "btn-main-menu",
+    "pause-summary-distance",
+    "pause-summary-speed",
+    "pause-summary-objective",
+    "how-to-play-modal",
+    "btn-close-how-to-play",
+    "settings-modal",
+    "btn-close-settings",
+    "btn-reset-settings",
+    "setting-master-volume",
+    "setting-music-volume",
+    "setting-sfx-volume",
+    "setting-muted",
+    "setting-quality",
+    "setting-reduced-motion",
+    "setting-touch-controls",
+  ];
+
+  for (const id of requiredIds) {
+    assert.ok(
+      html.includes(`id="${id}"`),
+      `Missing id="${id}" in index.html`
+    );
+  }
+});
+
+test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and Continue flow", () => {
+  const { doc, win, elements } = createMockDomEnv();
+  const canvas = createMockCanvas(1280, 720);
+  const storage = new StorageManager();
+  const audio = new AudioManager({
+    settings: storage.loadSettings(),
+    createContext: () => null,
+  });
+
+  const game = new Game({
+    canvas,
+    requestFrame: () => 1,
+    cancelFrame: () => {},
+  });
+  const menuScene = new SpaceScene();
+  const gameplayScene = new GameplayScene();
+  game.registerScene("menu", menuScene);
+  game.registerScene("gameplay", gameplayScene);
+
+  const ui = new UIManager({
+    game,
+    storage,
+    audio,
+    menuScene,
+    gameplayScene,
+    doc,
+    win,
+  });
+
+  ui.init();
+  game.start("menu");
+
+  // Initial Main Menu state: Continue disabled with no save.
+  assert.equal(ui.mode, "menu");
+  assert.equal(elements.get("main-menu").hidden, false);
+  assert.equal(elements.get("gameplay-hud").hidden, true);
+  assert.equal(elements.get("pause-screen").hidden, true);
+  assert.equal(elements.get("btn-continue").disabled, true);
+
+  // Open and close How to Play from Main Menu.
+  elements.get("btn-how-to-play").dispatch("click");
+  assert.equal(elements.get("how-to-play-modal").hidden, false);
+  elements.get("btn-close-how-to-play").dispatch("click");
+  assert.equal(elements.get("how-to-play-modal").hidden, true);
+
+  // Open Settings, adjust volume + quality + reducedMotion + touchControls, and Reset Defaults.
+  elements.get("btn-settings").dispatch("click");
+  assert.equal(elements.get("settings-modal").hidden, false);
+
+  const masterSlider = elements.get("setting-master-volume");
+  masterSlider.value = "40";
+  masterSlider.dispatch("input");
+  assert.equal(storage.loadSettings().masterVolume, 0.4);
+  assert.equal(elements.get("setting-master-value").textContent, "40%");
+
+  const qualitySelect = elements.get("setting-quality");
+  qualitySelect.value = "balanced";
+  qualitySelect.dispatch("change");
+  assert.equal(menuScene.galaxy.quality, "balanced");
+
+  const reducedToggle = elements.get("setting-reduced-motion");
+  reducedToggle.checked = true;
+  reducedToggle.dispatch("change");
+  assert.equal(doc.documentElement.dataset.reducedMotion, "true");
+
+  const touchSelect = elements.get("setting-touch-controls");
+  touchSelect.value = "on";
+  touchSelect.dispatch("change");
+  assert.equal(elements.get("touch-controls").dataset.mode, "on");
+
+  elements.get("btn-reset-settings").dispatch("click");
+  assert.equal(storage.loadSettings().masterVolume, 0.75);
+  assert.equal(storage.loadSettings().quality, "high");
+
+  // Escape closes active modal.
+  win.dispatchKey("Escape");
+  assert.equal(elements.get("settings-modal").hidden, true);
+
+  // Toggle sound from Main Menu and verify sync across Menu, HUD, and Pause buttons.
+  elements.get("btn-menu-sound").dispatch("click");
+  assert.equal(audio.settings.muted, true);
+  assert.equal(elements.get("btn-menu-sound")._soundLabel.textContent, "Sound: Off");
+  assert.equal(elements.get("btn-hud-sound")._soundLabel.textContent, "Muted");
+  assert.equal(elements.get("btn-pause-sound").textContent, "Sound: Muted");
+
+  // Play starts gameplay, activates Gameplay HUD, and populates all 6 HUD gauges.
+  elements.get("btn-play").dispatch("click");
+  assert.equal(ui.mode, "playing");
+  assert.equal(game.scenes.currentName, "gameplay");
+  assert.equal(elements.get("main-menu").hidden, true);
+  assert.equal(elements.get("gameplay-hud").hidden, false);
+  assert.ok(elements.get("hud-speed").textContent.includes("km/s"));
+  assert.ok(elements.get("hud-sail-angle").textContent.includes("°"));
+  assert.ok(elements.get("hud-wind").textContent.includes("mN/m²"));
+  assert.ok(elements.get("hud-energy").textContent.includes("%"));
+  assert.ok(elements.get("hud-distance").textContent.includes("km"));
+  assert.equal(elements.get("hud-objective-title").textContent, "Catch the Solar Wind");
+
+  // Touch flight controls steer and boost live gameplay state.
+  elements.get("btn-steer-right").dispatch("pointerdown");
+  elements.get("btn-boost").dispatch("pointerdown");
+  gameplayScene.update(0.25, {});
+  assert.ok(gameplayScene.sailAngle > 10);
+  assert.ok(gameplayScene.distanceTravelled > 0);
+  elements.get("btn-steer-right").dispatch("pointerup");
+  elements.get("btn-boost").dispatch("pointerup");
+
+  // Pause via HUD Pause button.
+  elements.get("btn-hud-pause").dispatch("click");
+  assert.equal(ui.mode, "paused");
+  assert.equal(game.isPaused, true);
+  assert.equal(elements.get("pause-screen").hidden, false);
+
+  // Open Settings from Pause Screen, then close back to Pause Screen.
+  elements.get("btn-pause-settings").dispatch("click");
+  assert.equal(elements.get("pause-screen").hidden, true);
+  assert.equal(elements.get("settings-modal").hidden, false);
+  elements.get("btn-close-settings").dispatch("click");
+  assert.equal(elements.get("pause-screen").hidden, false);
+
+  // Resume via Pause Screen Resume button.
+  elements.get("btn-resume").dispatch("click");
+  assert.equal(ui.mode, "playing");
+  assert.equal(game.isPaused, false);
+  assert.equal(elements.get("pause-screen").hidden, true);
+
+  // Pause via KeyP, test Restart, then Main Menu & Continue restoration.
+  win.dispatchKey("KeyP");
+  assert.equal(ui.mode, "paused");
+  elements.get("btn-restart").dispatch("click");
+  assert.equal(ui.mode, "playing");
+  assert.equal(gameplayScene.distanceTravelled, 0);
+
+  gameplayScene.update(0.5, {});
+  const savedDistance = gameplayScene.distanceTravelled;
+  assert.ok(savedDistance > 0);
+
+  win.dispatchKey("Escape");
+  assert.equal(ui.mode, "paused");
+  elements.get("btn-main-menu").dispatch("click");
+
+  assert.equal(ui.mode, "menu");
+  assert.equal(game.scenes.currentName, "menu");
+  assert.equal(elements.get("btn-continue").disabled, false);
+
+  // Clicking Continue restores saved distance.
+  gameplayScene.distanceTravelled = 0;
+  elements.get("btn-continue").dispatch("click");
+  assert.equal(ui.mode, "playing");
+  assert.ok(Math.abs(gameplayScene.distanceTravelled - savedDistance) < 0.2);
+
+  ui.destroy();
+  game.stop();
+});

@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>Solar Sail</title>
     <link rel="stylesheet" href="./styles/main.css" />
   </head>
@@ -14,56 +17,444 @@
         aria-label="Solar Sail game canvas"
       ></canvas>
 
-      <div id="hud-overlay" class="hud-overlay" aria-live="polite">
-        <header class="hud-header">
-          <div class="brand-badge">
-            <span class="brand-dot" aria-hidden="true"></span>
-            <span class="brand-title">SOLAR SAIL</span>
+      <!-- MAIN MENU OVERLAY -->
+      <section
+        id="main-menu"
+        class="screen-overlay main-menu"
+        aria-label="Main Menu"
+      >
+        <div class="menu-topbar">
+          <span class="phase-pill">DEEP SPACE NAVIGATION</span>
+          <button
+            id="btn-menu-sound"
+            class="icon-pill-btn"
+            type="button"
+            aria-pressed="false"
+            aria-label="Toggle Sound"
+          >
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M11 5L6 9H3v6h3l5 4V5zm4.5 2.5a6.5 6.5 0 010 9M18 5a10 10 0 010 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="sound-label">Sound: On</span>
+          </button>
+        </div>
+
+        <div class="menu-center">
+          <div class="solar-logo" aria-label="Solar Sail Logo">
+            <div class="solar-logo-emblem" aria-hidden="true">
+              <svg class="solar-logo-svg" viewBox="0 0 180 110">
+                <defs>
+                  <linearGradient id="sailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff4cc" />
+                    <stop offset="48%" stop-color="#ffd074" />
+                    <stop offset="100%" stop-color="#ff8d4d" />
+                  </linearGradient>
+                  <radialGradient id="sunOrb" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fffbe6" />
+                    <stop offset="55%" stop-color="#ffd275" />
+                    <stop offset="100%" stop-color="rgba(255,150,70,0)" />
+                  </radialGradient>
+                </defs>
+                <!-- Host star orb -->
+                <circle class="logo-sun-halo" cx="144" cy="28" r="24" fill="url(#sunOrb)" />
+                <circle cx="144" cy="28" r="7" fill="#fff7db" />
+                <!-- Photon wind rays -->
+                <line class="logo-ray ray-1" x1="122" y1="36" x2="72" y2="54" />
+                <line class="logo-ray ray-2" x1="128" y1="45" x2="80" y2="68" />
+                <line class="logo-ray ray-3" x1="115" y1="26" x2="66" y2="42" />
+                <!-- Parabolic Solar Sail -->
+                <path
+                  class="logo-sail-wing"
+                  d="M78 16 Q42 56 78 96 Q94 56 78 16 Z"
+                  fill="url(#sailGrad)"
+                />
+                <path
+                  d="M66 56 L78 16 M66 56 L78 96"
+                  stroke="#cfe2ff"
+                  stroke-width="1.6"
+                  fill="none"
+                />
+                <!-- Vessel hull -->
+                <polygon points="104,56 54,48 48,56 54,64" fill="#e6f0ff" />
+                <circle cx="76" cy="56" r="3" fill="#5ce1ff" />
+              </svg>
+            </div>
+            <h1 class="logo-title">
+              <span class="logo-shimmer">SOLAR SAIL</span>
+            </h1>
+            <p class="logo-subtitle">RIDE THE PHOTON STREAM</p>
           </div>
-          <div class="hud-controls">
+
+          <nav class="menu-actions" aria-label="Main Menu Actions">
+            <button id="btn-play" class="menu-btn menu-btn-primary" type="button">
+              <span>Play</span>
+              <small>New Expedition</small>
+            </button>
+
             <button
-              id="toggle-telemetry-btn"
-              class="hud-button"
+              id="btn-continue"
+              class="menu-btn"
               type="button"
-              title="Toggle Telemetry (H)"
+              disabled
+              aria-disabled="true"
             >
-              HUD
+              <span>Continue</span>
+              <small id="continue-meta">No saved flight</small>
+            </button>
+
+            <div class="menu-secondary-row">
+              <button id="btn-how-to-play" class="menu-btn menu-btn-compact" type="button">
+                How to Play
+              </button>
+              <button id="btn-settings" class="menu-btn menu-btn-compact" type="button">
+                Settings
+              </button>
+            </div>
+          </nav>
+        </div>
+
+        <footer class="menu-footer">
+          <span>A / D or ← / → Trim Sail</span>
+          <span>Space / W Boost</span>
+          <span>P / Esc Pause</span>
+        </footer>
+      </section>
+
+      <!-- GAMEPLAY HUD OVERLAY -->
+      <section
+        id="gameplay-hud"
+        class="screen-overlay gameplay-hud"
+        aria-label="Gameplay HUD"
+        hidden
+      >
+        <header class="hud-topbar">
+          <div class="hud-brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>SOLAR SAIL</span>
+          </div>
+
+          <div class="objective-card" aria-label="Current Objective">
+            <div class="objective-header">
+              <span class="objective-label">OBJECTIVE</span>
+              <span id="hud-objective-target" class="objective-target">0 / 1,000 km</span>
+            </div>
+            <div id="hud-objective-title" class="objective-title">
+              Catch the Solar Wind
+            </div>
+            <div class="progress-track">
+              <div id="hud-objective-bar" class="progress-fill progress-solar"></div>
+            </div>
+          </div>
+
+          <div class="hud-top-actions">
+            <button
+              id="btn-hud-sound"
+              class="icon-pill-btn"
+              type="button"
+              aria-pressed="false"
+              aria-label="Toggle Sound"
+            >
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M11 5L6 9H3v6h3l5 4V5zm4.5 2.5a6.5 6.5 0 010 9"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="sound-label">Sound</span>
             </button>
             <button
-              id="toggle-pause-btn"
-              class="hud-button"
+              id="btn-hud-pause"
+              class="icon-pill-btn"
               type="button"
-              title="Pause / Resume (P)"
+              aria-label="Pause Game"
             >
-              Pause
+              <span>Pause</span>
             </button>
           </div>
         </header>
 
-        <aside id="telemetry-panel" class="telemetry-panel" hidden>
-          <div class="telemetry-row">
-            <span>FPS</span>
-            <strong id="telemetry-fps">--</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>Viewport</span>
-            <strong id="telemetry-viewport">--</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>DPR</span>
-            <strong id="telemetry-dpr">--</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>State</span>
-            <strong id="telemetry-state">Running</strong>
-          </div>
-        </aside>
+        <div class="hud-bottom-dock">
+          <div class="telemetry-grid" aria-label="Ship Telemetry">
+            <div class="gauge-card">
+              <span class="gauge-label">Ship Speed</span>
+              <strong id="hud-speed" class="gauge-value">14.5 km/s</strong>
+              <div class="progress-track">
+                <div id="hud-speed-bar" class="progress-fill progress-cyan"></div>
+              </div>
+            </div>
 
-        <div id="pause-banner" class="pause-banner" hidden>
-          <span>PAUSED</span>
-          <small>Press P or click Resume to continue</small>
+            <div class="gauge-card gauge-card-sail">
+              <div class="gauge-text-col">
+                <span class="gauge-label">Sail Angle</span>
+                <strong id="hud-sail-angle" class="gauge-value">+12°</strong>
+              </div>
+              <div class="sail-dial" aria-hidden="true">
+                <svg viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" class="dial-ring" />
+                  <g id="hud-sail-needle" class="dial-needle">
+                    <line x1="22" y1="8" x2="22" y2="36" />
+                    <path d="M22 9 Q15 22 22 35" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <div class="gauge-card">
+              <span class="gauge-label">Solar Wind</span>
+              <strong id="hud-wind" class="gauge-value">1.05 mN/m²</strong>
+              <div class="progress-track">
+                <div id="hud-wind-bar" class="progress-fill progress-solar"></div>
+              </div>
+            </div>
+
+            <div class="gauge-card">
+              <span class="gauge-label">Capacitor Energy</span>
+              <strong id="hud-energy" class="gauge-value">85%</strong>
+              <div class="progress-track">
+                <div id="hud-energy-bar" class="progress-fill progress-emerald"></div>
+              </div>
+            </div>
+
+            <div class="gauge-card">
+              <span class="gauge-label">Distance Travelled</span>
+              <strong id="hud-distance" class="gauge-value">0 km</strong>
+              <span class="gauge-sub">Heliocentric Drift</span>
+            </div>
+          </div>
+
+          <div
+            id="touch-controls"
+            class="touch-controls"
+            data-mode="auto"
+            aria-label="Flight Touch Controls"
+          >
+            <button id="btn-steer-left" class="touch-btn" type="button">
+              ◀ Sail -
+            </button>
+            <button id="btn-boost" class="touch-btn touch-btn-boost" type="button">
+              ⚡ Pulse Boost
+            </button>
+            <button id="btn-steer-right" class="touch-btn" type="button">
+              Sail + ▶
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <!-- PAUSE & RESUME SCREEN -->
+      <section
+        id="pause-screen"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-title"
+        hidden
+      >
+        <div class="modal-card pause-card">
+          <span class="modal-eyebrow">FLIGHT SUSPENDED</span>
+          <h2 id="pause-title" class="modal-title">Mission Paused</h2>
+
+          <div class="pause-summary">
+            <div class="summary-item">
+              <span>Distance</span>
+              <strong id="pause-summary-distance">0 km</strong>
+            </div>
+            <div class="summary-item">
+              <span>Speed</span>
+              <strong id="pause-summary-speed">0.0 km/s</strong>
+            </div>
+            <div class="summary-item summary-wide">
+              <span>Objective</span>
+              <strong id="pause-summary-objective">Catch the Solar Wind</strong>
+            </div>
+          </div>
+
+          <div class="pause-actions">
+            <button id="btn-resume" class="menu-btn menu-btn-primary" type="button">
+              Resume Flight
+            </button>
+            <div class="menu-secondary-row">
+              <button id="btn-pause-settings" class="menu-btn menu-btn-compact" type="button">
+                Settings
+              </button>
+              <button id="btn-pause-how-to-play" class="menu-btn menu-btn-compact" type="button">
+                How to Play
+              </button>
+            </div>
+            <div class="menu-secondary-row">
+              <button id="btn-pause-sound" class="menu-btn menu-btn-compact" type="button">
+                Sound: On
+              </button>
+              <button id="btn-restart" class="menu-btn menu-btn-compact" type="button">
+                Restart
+              </button>
+            </div>
+            <button id="btn-main-menu" class="menu-btn menu-btn-ghost" type="button">
+              Save &amp; Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY MODAL -->
+      <section
+        id="how-to-play-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="how-to-play-title"
+        hidden
+      >
+        <div class="modal-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">PILOT BRIEFING</span>
+              <h2 id="how-to-play-title" class="modal-title">How to Play</h2>
+            </div>
+            <button
+              id="btn-close-how-to-play"
+              class="close-btn"
+              type="button"
+              aria-label="Close How to Play"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="modal-body guide-list">
+            <article class="guide-card">
+              <h3>1. Trim Your Solar Sail</h3>
+              <p>
+                Angle your reflective membrane toward the solar wind stream. Closer
+                alignment (near 0°) captures peak photon thrust and recharges your
+                capacitor faster.
+              </p>
+            </article>
+            <article class="guide-card">
+              <h3>2. Manage Capacitor Energy</h3>
+              <p>
+                Sunlight continuously charges your capacitor. Spend stored energy on
+                <strong>Pulse Boost</strong> to surge ahead across solar gusts.
+              </p>
+            </article>
+            <article class="guide-card">
+              <h3>3. Controls</h3>
+              <ul class="controls-list">
+                <li><strong>Desktop:</strong> <code>A / D</code> or <code>← / →</code> to adjust sail angle</li>
+                <li><strong>Boost:</strong> <code>Space</code> or <code>W / ↑</code> for Pulse Boost</li>
+                <li><strong>Pause:</strong> <code>P</code> or <code>Esc</code> to pause or resume</li>
+                <li><strong>Mobile:</strong> Use the on-screen Sail and Boost buttons</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS MODAL -->
+      <section
+        id="settings-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <div class="modal-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">SYSTEM PREFERENCES</span>
+              <h2 id="settings-title" class="modal-title">Settings</h2>
+            </div>
+            <button
+              id="btn-close-settings"
+              class="close-btn"
+              type="button"
+              aria-label="Close Settings"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="modal-body settings-list">
+            <label class="setting-row">
+              <span>Master Volume <strong id="setting-master-value">75%</strong></span>
+              <input
+                id="setting-master-volume"
+                type="range"
+                min="0"
+                max="100"
+                value="75"
+              />
+            </label>
+
+            <label class="setting-row">
+              <span>Ambient Music <strong id="setting-music-value">60%</strong></span>
+              <input
+                id="setting-music-volume"
+                type="range"
+                min="0"
+                max="100"
+                value="60"
+              />
+            </label>
+
+            <label class="setting-row">
+              <span>Sound Effects <strong id="setting-sfx-value">80%</strong></span>
+              <input
+                id="setting-sfx-volume"
+                type="range"
+                min="0"
+                max="100"
+                value="80"
+              />
+            </label>
+
+            <label class="setting-toggle">
+              <span>Mute All Audio</span>
+              <input id="setting-muted" type="checkbox" />
+            </label>
+
+            <label class="setting-select-row">
+              <span>Galaxy &amp; Star Quality</span>
+              <select id="setting-quality">
+                <option value="high">High</option>
+                <option value="balanced">Balanced</option>
+              </select>
+            </label>
+
+            <label class="setting-toggle">
+              <span>Reduced Motion</span>
+              <input id="setting-reduced-motion" type="checkbox" />
+            </label>
+
+            <label class="setting-select-row">
+              <span>Touch Flight Controls</span>
+              <select id="setting-touch-controls">
+                <option value="auto">Auto (Mobile / Touch)</option>
+                <option value="on">Always Show</option>
+                <option value="off">Hide</option>
+              </select>
+            </label>
+          </div>
+
+          <footer class="modal-footer">
+            <button id="btn-reset-settings" class="menu-btn menu-btn-ghost" type="button">
+              Reset Defaults
+            </button>
+          </footer>
+        </div>
+      </section>
 
       <noscript>
         <div class="noscript-notice">

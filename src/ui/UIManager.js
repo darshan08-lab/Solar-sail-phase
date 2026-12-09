@@ -1,0 +1,329 @@
+import { MainMenuUI } from "./MainMenuUI.js";
+import { GameplayHudUI } from "./GameplayHudUI.js";
+import { PauseMenuUI } from "./PauseMenuUI.js";
+import { ModalManager } from "./ModalManager.js";
+
+/**
+ * Top-level UI router coordinating Main Menu, Gameplay HUD, Pause Screen, and Modals.
+ */
+export class UIManager {
+  /**
+   * @param {object} options
+   * @param {import("../engine/Game.js").Game} options.game
+   * @param {import("../engine/StorageManager.js").StorageManager} options.storage
+   * @param {import("../engine/AudioManager.js").AudioManager} options.audio
+   * @param {import("../scenes/SpaceScene.js").SpaceScene} options.menuScene
+   * @param {import("../scenes/GameplayScene.js").GameplayScene} options.gameplayScene
+   * @param {Document} [options.doc]
+   * @param {Window | null} [options.win]
+   */
+  constructor(options) {
+    this.game = options.game;
+    this.storage = options.storage;
+    this.audio = options.audio;
+    this.menuScene = options.menuScene;
+    this.gameplayScene = options.gameplayScene;
+    this.doc = options.doc ?? (typeof document !== "undefined" ? document : null);
+    this.win = options.win ?? (typeof window !== "undefined" ? window : null);
+
+    this.mode = "menu";
+    this.settings = this.storage.loadSettings();
+    this.latestTelemetry = null;
+    this._unsubscribers = [];
+
+    this.mainMenu = new MainMenuUI({
+      doc: this.doc,
+      onPlay: () => this.startNewGame(),
+      onContinue: () => this.continueGame(),
+      onHowToPlay: () => this.openModal("howToPlay"),
+      onSettings: () => this.openModal("settings"),
+      onToggleSound: () => this.toggleSound(),
+    });
+
+    this.hud = new GameplayHudUI({
+      doc: this.doc,
+      onPause: () => this.pauseGame(),
+      onToggleSound: () => this.toggleSound(),
+      onTouchSteer: (dir) => this.gameplayScene.setTouchSteer(dir),
+      onTouchBoost: (active) => {
+        this.gameplayScene.setTouchBoost(active);
+        if (active) {
+          this.audio.playPulseBoost();
+        }
+      },
+    });
+
+    this.pauseMenu = new PauseMenuUI({
+      doc: this.doc,
+      onResume: () => this.resumeGame(),
+      onSettings: () => this.openModal("settings"),
+      onHowToPlay: () => this.openModal("howToPlay"),
+      onToggleSound: () => this.toggleSound(),
+      onRestart: () => this.restartGame(),
+      onMainMenu: () => this.returnToMainMenu(),
+    });
+
+    this.modals = new ModalManager({
+      doc: this.doc,
+      initialSettings: this.settings,
+      onSettingsChange: (patch) => this.updateSettings(patch),
+      onResetSettings: () => this.resetSettings(),
+      onModalChange: (modalName) => {
+        this.audio.playUiClick();
+        if (!modalName && this.mode === "paused") {
+          this.pauseMenu.setVisible(true);
+        }
+      },
+    });
+
+    this._onKeyDown = (event) => {
+      if (event.repeat) {
+        return;
+      }
+      if (event.code === "Escape") {
+        if (this.modals.isOpen()) {
+          this.modals.close();
+          return;
+        }
+        if (this.mode === "playing") {
+          this.pauseGame();
+        } else if (this.mode === "paused") {
+          this.resumeGame();
+        }
+      } else if (event.code === "KeyP") {
+        if (this.modals.isOpen()) {
+          return;
+        }
+        if (this.mode === "playing") {
+          this.pauseGame();
+        } else if (this.mode === "paused") {
+          this.resumeGame();
+        }
+      }
+    };
+  }
+
+  /**
+   * Initialize all UI components, apply persisted settings, and show the Main Menu.
+   */
+  init() {
+    this.mainMenu.init();
+    this.hud.init();
+    this.pauseMenu.init();
+    this.modals.init();
+
+    this.applySettings(this.settings);
+    this.refreshSavedRunState();
+    this._setMode("menu");
+
+    if (this.win && typeof this.win.addEventListener === "function") {
+      this.win.addEventListener("keydown", this._onKeyDown);
+    }
+
+    const { events } = this.game;
+    this._unsubscribers.push(
+      events.on("hud:update", (telemetry) => {
+        this.latestTelemetry = telemetry;
+        this.hud.updateTelemetry(telemetry);
+        if (this.mode === "paused") {
+          this.pauseMenu.updateSummary(telemetry);
+        }
+      }),
+      events.on("objective:completed", () => {
+        this.audio.playObjectiveComplete();
+        this.saveCurrentRun();
+      })
+    );
+  }
+
+  /**
+   * Start a fresh gameplay session from the Main Menu.
+   */
+  startNewGame() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.game.resume();
+    this.game.scenes.switchTo("gameplay", { reset: true });
+    this.saveCurrentRun();
+    this._setMode("playing");
+  }
+
+  /**
+   * Resume the saved gameplay run from local storage.
+   */
+  continueGame() {
+    const snapshot = this.storage.loadSave();
+    if (!snapshot) {
+      this.refreshSavedRunState();
+      return;
+    }
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.game.resume();
+    this.game.scenes.switchTo("gameplay", { snapshot });
+    this._setMode("playing");
+  }
+
+  /**
+   * Pause active flight and open the Pause screen.
+   */
+  pauseGame() {
+    if (this.mode !== "playing") {
+      return;
+    }
+    this.saveCurrentRun();
+    this.game.pause();
+    this.audio.playPauseToggle(true);
+    this.pauseMenu.updateSummary(this.latestTelemetry);
+    this._setMode("paused");
+  }
+
+  /**
+   * Resume active flight from the Pause screen.
+   */
+  resumeGame() {
+    if (this.mode !== "paused") {
+      return;
+    }
+    this.modals.close(false);
+    this.game.resume();
+    this.audio.playPauseToggle(false);
+    this._setMode("playing");
+  }
+
+  /**
+   * Restart the current flight immediately from the Pause screen.
+   */
+  restartGame() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.game.resume();
+    this.gameplayScene.resetRun();
+    this.saveCurrentRun();
+    this._setMode("playing");
+  }
+
+  /**
+   * Save progress and return to the animated Main Menu.
+   */
+  returnToMainMenu() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.saveCurrentRun();
+    this.game.resume();
+    this.game.scenes.switchTo("menu");
+    this.refreshSavedRunState();
+    this._setMode("menu");
+  }
+
+  /**
+   * Open How to Play or Settings modal cleanly.
+   * @param {"howToPlay" | "settings"} modalName
+   */
+  openModal(modalName) {
+    this.audio.playUiClick();
+    if (this.mode === "paused") {
+      this.pauseMenu.setVisible(false);
+    }
+    this.modals.open(modalName);
+  }
+
+  /**
+   * Toggle global audio mute state across all UI controls.
+   * @returns {boolean}
+   */
+  toggleSound() {
+    const muted = this.audio.toggleMute();
+    this.updateSettings({ muted });
+    if (!muted) {
+      this.audio.playUiClick();
+    }
+    return muted;
+  }
+
+  /**
+   * Update, persist, and propagate settings changes.
+   * @param {object} patch
+   */
+  updateSettings(patch) {
+    const next = this.storage.saveSettings({ ...this.settings, ...patch });
+    this.applySettings(next);
+  }
+
+  /**
+   * Reset settings back to defaults.
+   * @returns {object}
+   */
+  resetSettings() {
+    const defaults = this.storage.resetSettings();
+    this.applySettings(defaults);
+    this.audio.playUiClick();
+    return defaults;
+  }
+
+  /**
+   * Apply settings to audio, scenes, HUD, and modals.
+   * @param {object} settings
+   */
+  applySettings(settings) {
+    this.settings = { ...settings };
+    this.audio.applySettings(this.settings);
+    this.menuScene.applySettings?.(this.settings);
+    this.gameplayScene.applySettings?.(this.settings);
+    this.hud.setTouchControlsMode(this.settings.touchControls);
+    this.mainMenu.setMuted(Boolean(this.settings.muted));
+    this.hud.setMuted(Boolean(this.settings.muted));
+    this.pauseMenu.setMuted(Boolean(this.settings.muted));
+    this.modals.syncSettingsUI(this.settings);
+    if (this.doc?.documentElement?.dataset) {
+      this.doc.documentElement.dataset.reducedMotion = String(
+        Boolean(this.settings.reducedMotion)
+      );
+    }
+    this.game.events.emit("settings:changed", this.settings);
+  }
+
+  /**
+   * Persist current gameplay state for Continue.
+   */
+  saveCurrentRun() {
+    if (this.game.scenes.currentName !== "gameplay") {
+      return;
+    }
+    const snapshot = this.gameplayScene.getSaveSnapshot();
+    this.storage.saveRun(snapshot);
+  }
+
+  /**
+   * Refresh the Main Menu Continue button from storage.
+   */
+  refreshSavedRunState() {
+    this.mainMenu.setSavedRun(this.storage.loadSave());
+  }
+
+  /**
+   * Clean up subscriptions and DOM listeners.
+   */
+  destroy() {
+    for (const off of this._unsubscribers) {
+      off();
+    }
+    this._unsubscribers = [];
+
+    if (this.win && typeof this.win.removeEventListener === "function") {
+      this.win.removeEventListener("keydown", this._onKeyDown);
+    }
+
+    this.mainMenu.destroy();
+    this.hud.destroy();
+    this.pauseMenu.destroy();
+    this.modals.destroy();
+  }
+
+  _setMode(mode) {
+    this.mode = mode;
+    this.mainMenu.setVisible(mode === "menu");
+    this.hud.setVisible(mode === "playing" || mode === "paused");
+    this.pauseMenu.setVisible(mode === "paused");
+  }
+}

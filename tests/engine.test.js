@@ -7,99 +7,14 @@ import { InputManager } from "../src/engine/InputManager.js";
 import { SceneManager } from "../src/engine/SceneManager.js";
 import { CanvasManager } from "../src/engine/CanvasManager.js";
 import { Game } from "../src/engine/Game.js";
+import { StorageManager, DEFAULT_SETTINGS } from "../src/engine/StorageManager.js";
+import { AudioManager } from "../src/engine/AudioManager.js";
+import { GalaxyBackdrop } from "../src/world/GalaxyBackdrop.js";
 import { Starfield } from "../src/world/Starfield.js";
 import { DistantPlanets } from "../src/world/DistantPlanets.js";
 import { SpaceScene } from "../src/scenes/SpaceScene.js";
-import { HudOverlay } from "../src/ui/HudOverlay.js";
-
-function createMockGradient() {
-  return {
-    stops: [],
-    addColorStop(offset, color) {
-      this.stops.push({ offset, color });
-    },
-  };
-}
-
-function createMockContext() {
-  const calls = [];
-  return {
-    calls,
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 1,
-    globalAlpha: 1,
-    setTransform(...args) {
-      calls.push(["setTransform", ...args]);
-    },
-    clearRect(...args) {
-      calls.push(["clearRect", ...args]);
-    },
-    fillRect(...args) {
-      calls.push(["fillRect", ...args]);
-    },
-    beginPath() {
-      calls.push(["beginPath"]);
-    },
-    arc(...args) {
-      calls.push(["arc", ...args]);
-    },
-    ellipse(...args) {
-      calls.push(["ellipse", ...args]);
-    },
-    fill() {
-      calls.push(["fill"]);
-    },
-    stroke() {
-      calls.push(["stroke"]);
-    },
-    clip() {
-      calls.push(["clip"]);
-    },
-    save() {
-      calls.push(["save"]);
-    },
-    restore() {
-      calls.push(["restore"]);
-    },
-    translate(...args) {
-      calls.push(["translate", ...args]);
-    },
-    rotate(...args) {
-      calls.push(["rotate", ...args]);
-    },
-    createLinearGradient() {
-      return createMockGradient();
-    },
-    createRadialGradient() {
-      return createMockGradient();
-    },
-  };
-}
-
-function createMockCanvas(width = 1024, height = 768) {
-  const ctx = createMockContext();
-  const listeners = new Map();
-  return {
-    width: 0,
-    height: 0,
-    style: {},
-    parentElement: {
-      getBoundingClientRect: () => ({ width, height }),
-    },
-    getContext(type) {
-      return type === "2d" ? ctx : null;
-    },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, new Set());
-      listeners.get(type).add(fn);
-    },
-    removeEventListener(type, fn) {
-      listeners.get(type)?.delete(fn);
-    },
-    _ctx: ctx,
-  };
-}
+import { GameplayScene, OBJECTIVES } from "../src/scenes/GameplayScene.js";
+import { createMockCanvas, createMockContext } from "./test-helpers.js";
 
 test("math utilities compute clamp, lerp, remap, wrap, and deterministic PRNG", () => {
   assert.equal(clamp(15, 0, 10), 10);
@@ -110,10 +25,7 @@ test("math utilities compute clamp, lerp, remap, wrap, and deterministic PRNG", 
 
   const rngA = createSeededRng(12345);
   const rngB = createSeededRng(12345);
-  assert.deepEqual(
-    [rngA(), rngA(), rngA()],
-    [rngB(), rngB(), rngB()]
-  );
+  assert.deepEqual([rngA(), rngA(), rngA()], [rngB(), rngB(), rngB()]);
 });
 
 test("EventBus supports on, once, off, emit, and clear", () => {
@@ -262,15 +174,12 @@ test("Game loop schedules requestAnimationFrame, clamps dt, and supports pause/r
 
   game.start("test");
   assert.equal(game.isRunning, true);
-  assert.equal(typeof scheduledCallback, "function");
 
-  // Simulate a huge 500ms frame gap; dt must clamp to 0.05s.
   currentTime = 1500;
   scheduledCallback(1500);
   assert.deepEqual(updates, [0.05]);
   assert.equal(renders.length, 1);
 
-  // Pausing skips updates but continues rendering.
   game.pause();
   currentTime = 1520;
   scheduledCallback(1520);
@@ -287,99 +196,106 @@ test("Game loop schedules requestAnimationFrame, clamps dt, and supports pause/r
   assert.equal(cancelledId, 4);
 });
 
-test("SpaceScene, Starfield, and DistantPlanets update and render cleanly", () => {
+test("StorageManager persists settings and run snapshots cleanly", () => {
+  const storage = new StorageManager();
+  assert.deepEqual(storage.loadSettings(), DEFAULT_SETTINGS);
+  assert.equal(storage.hasSavedRun(), false);
+
+  storage.saveSettings({ muted: true, quality: "balanced" });
+  const loadedSettings = storage.loadSettings();
+  assert.equal(loadedSettings.muted, true);
+  assert.equal(loadedSettings.quality, "balanced");
+
+  storage.saveRun({ distanceTravelled: 420, sailAngle: 15, energy: 70 });
+  assert.equal(storage.hasSavedRun(), true);
+  assert.equal(storage.loadSave().distanceTravelled, 420);
+
+  storage.clearSave();
+  assert.equal(storage.hasSavedRun(), false);
+});
+
+test("AudioManager handles mute toggling and safe fallback when Web Audio is unavailable", () => {
+  const audio = new AudioManager({ createContext: () => null });
+  assert.equal(audio.unlock(), false);
+  assert.equal(audio.settings.muted, false);
+  assert.equal(audio.toggleMute(), true);
+  assert.equal(audio.toggleMute(), false);
+  audio.playUiClick();
+  audio.playPauseToggle(true);
+  audio.playObjectiveComplete();
+  audio.destroy();
+});
+
+test("SpaceScene, GalaxyBackdrop, Starfield, and DistantPlanets update and render cleanly", () => {
   const ctx = createMockContext();
   const viewport = { width: 1280, height: 720, dpr: 1, scale: 1 };
   const scene = new SpaceScene();
 
   scene.init({});
   scene.resize(viewport);
+  scene.applySettings({ quality: "high", reducedMotion: false });
 
-  const initialStarX = scene.starfield.layers[0].stars[0].nx;
+  const initialRot = scene.galaxy.rotation;
   scene.update(0.1, {
     input: { pointer: { normalizedX: 0.25, normalizedY: -0.2, active: true } },
   });
-  const updatedStarX = scene.starfield.layers[0].stars[0].nx;
-  assert.notEqual(initialStarX, updatedStarX);
+  assert.ok(scene.galaxy.rotation > initialRot);
 
   scene.render(ctx, viewport);
   assert.ok(ctx.calls.some((c) => c[0] === "fillRect"));
   assert.ok(ctx.calls.some((c) => c[0] === "arc"));
   assert.ok(ctx.calls.some((c) => c[0] === "ellipse"));
 
-  // Standalone smoke checks for world layers across compact mobile viewport.
+  // Reduced motion freezes galaxy orbital rotation.
+  scene.applySettings({ reducedMotion: true });
+  const frozenRot = scene.galaxy.rotation;
+  scene.update(0.1, {});
+  assert.equal(scene.galaxy.rotation, frozenRot);
+
   const mobileVp = { width: 390, height: 844, dpr: 2, scale: 0.54 };
+  const galaxy = new GalaxyBackdrop();
   const starfield = new Starfield();
   const planets = new DistantPlanets();
   starfield.resize(mobileVp);
   planets.resize(mobileVp);
+  galaxy.update(0.016);
   starfield.update(0.016);
   planets.update(0.016);
+  galaxy.render(ctx, mobileVp);
   starfield.render(ctx, mobileVp);
   planets.render(ctx, mobileVp);
 });
 
-test("HudOverlay binds to Game events, toggles telemetry, and reflects pause state", () => {
-  const elements = {
-    "telemetry-panel": { hidden: true },
-    "telemetry-fps": { textContent: "" },
-    "telemetry-viewport": { textContent: "" },
-    "telemetry-dpr": { textContent: "" },
-    "telemetry-state": { textContent: "" },
-    "pause-banner": { hidden: true },
-    "toggle-telemetry-btn": {
-      listeners: new Map(),
-      addEventListener(type, fn) {
-        this.listeners.set(type, fn);
-      },
-    },
-    "toggle-pause-btn": {
-      textContent: "Pause",
-      listeners: new Map(),
-      addEventListener(type, fn) {
-        this.listeners.set(type, fn);
-      },
-    },
-  };
-  const winListeners = new Map();
-  const mockWin = {
-    addEventListener(type, fn) {
-      winListeners.set(type, fn);
-    },
-    removeEventListener(type) {
-      winListeners.delete(type);
-    },
-  };
-  const mockDoc = {
-    getElementById(id) {
-      return elements[id] ?? null;
-    },
-  };
+test("GameplayScene updates sail angle, energy, distance, objectives, and emits HUD telemetry", () => {
+  const events = new EventBus();
+  const seenHud = [];
+  const seenObjectives = [];
+  events.on("hud:update", (payload) => seenHud.push(payload));
+  events.on("objective:completed", (payload) => seenObjectives.push(payload));
 
-  const canvas = createMockCanvas(1440, 900);
-  const game = new Game({
-    canvas,
-    requestFrame: () => 1,
-    cancelFrame: () => {},
-  });
-  game.registerScene("space", new SpaceScene());
+  const scene = new GameplayScene();
+  scene.init({ events });
+  scene.enter({ reset: true });
+  assert.equal(seenHud.length, 1);
 
-  const hud = new HudOverlay({ game, doc: mockDoc, win: mockWin });
-  hud.init();
-  game.start("space");
+  scene.setTouchSteer(1);
+  scene.setTouchBoost(true);
+  const startDistance = scene.distanceTravelled;
+  const startEnergy = scene.energy;
 
-  assert.equal(elements["telemetry-viewport"].textContent, "1440x900");
-  assert.equal(elements["telemetry-dpr"].textContent, "1.00");
+  scene.update(0.2, { input: null });
+  assert.ok(scene.sailAngle > 10);
+  assert.ok(scene.distanceTravelled > startDistance);
+  assert.ok(scene.energy < startEnergy);
 
-  winListeners.get("keydown")({ code: "KeyH", repeat: false });
-  assert.equal(elements["telemetry-panel"].hidden, false);
+  // Reaching objective threshold advances objectiveIndex and emits objective:completed.
+  scene.setTouchBoost(false);
+  scene.distanceTravelled = OBJECTIVES[0].targetKm + 10;
+  scene.update(0.1, { input: null });
+  assert.equal(scene.objectiveIndex, 1);
+  assert.equal(seenObjectives.length, 1);
 
-  winListeners.get("keydown")({ code: "KeyP", repeat: false });
-  assert.equal(game.isPaused, true);
-  assert.equal(elements["pause-banner"].hidden, false);
-  assert.equal(elements["toggle-pause-btn"].textContent, "Resume");
-  assert.equal(elements["telemetry-state"].textContent, "Paused");
-
-  hud.destroy();
-  game.stop();
+  const ctx = createMockContext();
+  scene.render(ctx, { width: 1280, height: 720 });
+  assert.ok(ctx.calls.some((c) => c[0] === "quadraticCurveTo"));
 });

@@ -1,10 +1,13 @@
 import { Game } from "./engine/Game.js";
+import { StorageManager } from "./engine/StorageManager.js";
+import { AudioManager } from "./engine/AudioManager.js";
 import { SpaceScene } from "./scenes/SpaceScene.js";
-import { HudOverlay } from "./ui/HudOverlay.js";
+import { GameplayScene } from "./scenes/GameplayScene.js";
+import { UIManager } from "./ui/UIManager.js";
 
 /**
- * Bootstrap and launch the Solar Sail game.
- * @returns {{ game: Game, hud: HudOverlay } | null}
+ * Bootstrap and launch Solar Sail with Main Menu, Gameplay HUD, Pause, and Audio systems.
+ * @returns {{ game: Game, storage: StorageManager, audio: AudioManager, ui: UIManager }}
  */
 export function bootstrapGame() {
   const canvas = document.getElementById("game-canvas");
@@ -14,14 +17,29 @@ export function bootstrapGame() {
     throw new Error("Could not find #game-canvas element.");
   }
 
+  const storage = new StorageManager();
+  const initialSettings = storage.loadSettings();
+  const audio = new AudioManager({ settings: initialSettings });
+
   const game = new Game({ canvas, container });
-  const hud = new HudOverlay({ game });
+  const menuScene = new SpaceScene();
+  const gameplayScene = new GameplayScene();
 
-  game.registerScene("space", new SpaceScene());
-  hud.init();
-  game.start("space");
+  game.registerScene("menu", menuScene);
+  game.registerScene("gameplay", gameplayScene);
 
-  return { game, hud };
+  const ui = new UIManager({
+    game,
+    storage,
+    audio,
+    menuScene,
+    gameplayScene,
+  });
+
+  ui.init();
+  game.start("menu");
+
+  return { game, storage, audio, ui };
 }
 
 if (typeof document !== "undefined") {
