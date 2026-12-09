@@ -36,12 +36,24 @@ export class CanvasManager {
       dpr: 1,
       scale: 1,
       aspect: 1,
+      orientation: "landscape",
       centerX: 0,
       centerY: 0,
     };
 
     this._resizeObserver = null;
     this._handleWindowResize = () => this.resize();
+  }
+
+  /**
+   * Adjust maximum devicePixelRatio cap (e.g. 1.25 for balanced mobile GPU vs 2 for high).
+   * @param {number} nextMaxDpr
+   */
+  setMaxDpr(nextMaxDpr) {
+    this.maxDpr = clamp(Number(nextMaxDpr) || 1, 1, 3);
+    if (this.viewport.width > 0) {
+      this.resize();
+    }
   }
 
   /**
@@ -109,6 +121,7 @@ export class CanvasManager {
       dpr,
       scale,
       aspect: width / height,
+      orientation: height > width ? "portrait" : "landscape",
       centerX: width * 0.5,
       centerY: height * 0.5,
     };

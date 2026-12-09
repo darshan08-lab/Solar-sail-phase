@@ -160,6 +160,21 @@ export class DistantPlanets {
     ctx.beginPath();
     ctx.arc(sunX, sunY, coreRadius, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle animated solar prominence arc on menu host star.
+    const flareAngle = this.time * 0.22 + 1.1;
+    const x1 = sunX + Math.cos(flareAngle - 0.3) * coreRadius * 0.92;
+    const y1 = sunY + Math.sin(flareAngle - 0.3) * coreRadius * 0.92;
+    const x2 = sunX + Math.cos(flareAngle + 0.3) * coreRadius * 0.92;
+    const y2 = sunY + Math.sin(flareAngle + 0.3) * coreRadius * 0.92;
+    const cx = sunX + Math.cos(flareAngle) * coreRadius * 1.75;
+    const cy = sunY + Math.sin(flareAngle) * coreRadius * 1.75;
+    ctx.strokeStyle = "rgba(255, 224, 150, 0.55)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.stroke();
     ctx.restore();
   }
 

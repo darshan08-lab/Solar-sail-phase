@@ -26,11 +26,15 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-deep-space);
   color: var(--text-primary);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1243,6 +1247,51 @@ select:focus-visible {
 
   .menu-footer {
     display: none;
+  }
+}
+
+/* Mobile Landscape Optimization (iOS & Android compact height) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen-overlay {
+    padding: 0.45rem max(0.75rem, env(safe-area-inset-right))
+      max(0.45rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .hud-topbar {
+    gap: 0.45rem;
+  }
+
+  .objective-card {
+    padding: 0.35rem 0.65rem;
+    gap: 0.15rem;
+  }
+
+  .telemetry-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .gauge-card {
+    padding: 0.35rem 0.5rem;
+  }
+
+  .touch-btn {
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+
+  .solar-logo-emblem {
+    width: 96px;
+  }
+
+  .menu-center {
+    gap: 0.75rem;
+  }
+
+  .menu-btn {
+    min-height: 42px;
+    padding: 0.5rem 0.9rem;
   }
 }
 

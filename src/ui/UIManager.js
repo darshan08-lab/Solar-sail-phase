@@ -285,6 +285,7 @@ export class UIManager {
     this.refreshSavedRunState();
     this._setMode("menu");
 
+    this.audio.attachUnlockListeners(this.win);
     if (this.win && typeof this.win.addEventListener === "function") {
       this.win.addEventListener("keydown", this._onKeyDown);
     }
@@ -294,9 +295,21 @@ export class UIManager {
       events.on("hud:update", (telemetry) => {
         this.latestTelemetry = telemetry;
         this.hud.updateTelemetry(telemetry);
+        if (this.mode === "playing" && !this.game.isPaused) {
+          this.audio.updateMovementAudio(
+            telemetry.shipSpeed ?? 0,
+            Boolean(telemetry.isBoosting),
+            (telemetry.sailEfficiencyPct ?? 0) / 100
+          );
+        } else {
+          this.audio.silenceMovement();
+        }
         if (this.mode === "paused") {
           this.pauseMenu.updateSummary(telemetry);
         }
+      }),
+      events.on("sail:updated", (sailState) => {
+        this.audio.playSailDeploy(Boolean(sailState?.isDeployed));
       }),
       events.on("objective:completed", () => {
         this.audio.playObjectiveComplete();
@@ -314,11 +327,12 @@ export class UIManager {
         this.audio.playUiClick();
       }),
       events.on("mission:completed", () => {
-        this.audio.playObjectiveComplete();
+        this.audio.playMissionComplete();
         this.saveCurrentRun();
       }),
       events.on("level:completed", (payload) => {
-        this.audio.playObjectiveComplete();
+        this.audio.playMissionComplete();
+        this.audio.silenceMovement();
         this.storage.saveCampaign(this.gameplayScene.levels.toCampaignSnapshot());
         this.saveCurrentRun();
         this.game.pause();
@@ -395,6 +409,7 @@ export class UIManager {
     }
     this.saveCurrentRun();
     this.game.pause();
+    this.audio.silenceMovement();
     this.audio.playPauseToggle(true);
     this.pauseMenu.updateSummary(this.latestTelemetry);
     this._setMode("paused");
@@ -430,6 +445,7 @@ export class UIManager {
    */
   returnToMainMenu() {
     this.audio.playUiClick();
+    this.audio.silenceMovement();
     this.modals.close(false);
     this.saveCurrentRun();
     this.game.resume();
@@ -616,6 +632,9 @@ export class UIManager {
   applySettings(settings) {
     this.settings = { ...settings };
     this.audio.applySettings(this.settings);
+    this.game.canvasManager.setMaxDpr(
+      this.settings.quality === "balanced" ? 1.25 : 2
+    );
     this.menuScene.applySettings?.(this.settings);
     this.gameplayScene.applySettings?.(this.settings);
     this.hud.setTouchControlsMode(this.settings.touchControls);

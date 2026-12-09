@@ -1,5 +1,13 @@
 import { clamp } from "../utils/math.js";
 
+const PREVENT_SCROLL_CODES = new Set([
+  "Space",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+]);
+
 /**
  * Reusable keyboard, mouse, and touch-drag input state tracker.
  */
@@ -30,6 +38,15 @@ export class InputManager {
 
     this._onKeyDown = (event) => {
       const code = event.code || event.key;
+      const tag = event.target?.tagName;
+      if (
+        PREVENT_SCROLL_CODES.has(code) &&
+        tag !== "INPUT" &&
+        tag !== "TEXTAREA" &&
+        tag !== "SELECT"
+      ) {
+        event.preventDefault?.();
+      }
       if (!this.keysDown.has(code)) {
         this.keysPressed.add(code);
       }
@@ -69,6 +86,10 @@ export class InputManager {
       this.pointer.isDown = false;
     };
 
+    this._onTouchMove = (event) => {
+      event.preventDefault?.();
+    };
+
     this._onWheel = (event) => {
       this.wheelDelta += Number(event.deltaY || 0);
     };
@@ -99,6 +120,7 @@ export class InputManager {
 
     this.target.addEventListener("pointermove", this._onPointerMove);
     this.target.addEventListener("pointerdown", this._onPointerDown);
+    this.target.addEventListener("touchmove", this._onTouchMove, { passive: false });
     this.target.addEventListener("wheel", this._onWheel, { passive: true });
     keyTarget.addEventListener("pointerup", this._onPointerUp);
     keyTarget.addEventListener("pointercancel", this._onPointerUp);
@@ -158,6 +180,7 @@ export class InputManager {
 
     this.target.removeEventListener("pointermove", this._onPointerMove);
     this.target.removeEventListener("pointerdown", this._onPointerDown);
+    this.target.removeEventListener("touchmove", this._onTouchMove);
     this.target.removeEventListener("wheel", this._onWheel);
     keyTarget.removeEventListener("pointerup", this._onPointerUp);
     keyTarget.removeEventListener("pointercancel", this._onPointerUp);

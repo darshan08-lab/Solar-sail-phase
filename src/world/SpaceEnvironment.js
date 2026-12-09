@@ -71,6 +71,7 @@ export class SpaceEnvironment {
     for (const system of this.solarSystems) {
       for (const planet of system.planets) {
         planet.orbitAngle += planet.orbitSpeed * dt;
+        planet.surfaceSpin = (planet.surfaceSpin ?? 0) + dt * 0.16;
         planet.x = system.star.x + Math.cos(planet.orbitAngle) * planet.orbitRadius;
         planet.y = system.star.y + Math.sin(planet.orbitAngle) * planet.orbitRadius;
       }
@@ -387,10 +388,14 @@ export class SpaceEnvironment {
     const parallax = 0.24;
 
     ctx.save();
-    for (const n of this.nebulae) {
+    for (let i = 0; i < this.nebulae.length; i += 1) {
+      const n = this.nebulae[i];
       const sx = halfW + (n.x - camera.x * parallax);
       const sy = halfH + (n.y - camera.y * parallax);
-      const r = n.radius;
+      const pulse = this.reducedMotion
+        ? 1
+        : 0.94 + 0.06 * Math.sin(this.time * 0.45 + i * 1.3);
+      const r = n.radius * pulse;
 
       if (
         sx < -r ||
@@ -559,6 +564,11 @@ export class SpaceEnvironment {
         ctx.arc(starX, starY, starR, 0, Math.PI * 2);
         ctx.fill();
 
+        // Animated solar flare prominence loops along stellar limb.
+        if (this.quality === "high") {
+          this._renderSolarFlares(ctx, starX, starY, starR, system.star.coreColor);
+        }
+
         if (system.star.hazardRadius) {
           ctx.strokeStyle = "rgba(255, 148, 86, 0.3)";
           ctx.lineWidth = 1.4;
@@ -619,6 +629,22 @@ export class SpaceEnvironment {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
 
+    // Subtle axial planetary band rotation clipped inside the planet sphere.
+    if (this.quality === "high") {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.translate(x, y);
+      ctx.rotate(planet.ringTilt || 0.18);
+      const spinShift = ((planet.surfaceSpin ?? 0) * 14) % (r * 0.9);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.fillRect(-r + spinShift - r * 0.45, -r * 0.35, r * 0.9, r * 0.16);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+      ctx.fillRect(-r + spinShift - r * 0.2, r * 0.14, r * 1.1, r * 0.14);
+      ctx.restore();
+    }
+
     if (planet.hasRings) {
       this._drawRingArc(ctx, x, y, r * 1.95, r * 0.5, planet.ringTilt, 0, Math.PI);
     }
@@ -631,6 +657,35 @@ export class SpaceEnvironment {
       ctx.arc(x, y, planet.hazardRadius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  _renderSolarFlares(ctx, starX, starY, starR, color) {
+    const flareCount = 2;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < flareCount; i += 1) {
+      const baseAngle =
+        (this.reducedMotion ? 0 : this.time * 0.18) + i * Math.PI * 1.15;
+      const a1 = baseAngle - 0.25;
+      const a2 = baseAngle + 0.25;
+      const pulse = this.reducedMotion
+        ? 1.45
+        : 1.32 + 0.22 * Math.sin(this.time * 2.2 + i);
+      const x1 = starX + Math.cos(a1) * starR * 0.95;
+      const y1 = starY + Math.sin(a1) * starR * 0.95;
+      const x2 = starX + Math.cos(a2) * starR * 0.95;
+      const y2 = starY + Math.sin(a2) * starR * 0.95;
+      const cx = starX + Math.cos(baseAngle) * starR * pulse;
+      const cy = starY + Math.sin(baseAngle) * starR * pulse;
+
+      ctx.globalAlpha = 0.48;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx, cy, x2, y2);
+      ctx.stroke();
     }
     ctx.restore();
   }

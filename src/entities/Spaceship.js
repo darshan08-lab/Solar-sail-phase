@@ -94,6 +94,9 @@ export class Spaceship {
     this._animTime = 0;
     this._photonSparks = [];
     this._impactSparks = [];
+    this._wakeTrail = [];
+    this._shockwaves = [];
+    this._trailAccum = 0;
   }
 
   /**
@@ -130,6 +133,9 @@ export class Spaceship {
     this.sensorsOffline = false;
     this._photonSparks = [];
     this._impactSparks = [];
+    this._wakeTrail = [];
+    this._shockwaves = [];
+    this._trailAccum = 0;
   }
 
   /**
@@ -437,6 +443,8 @@ export class Spaceship {
 
     this._updatePhotonSparks(dt);
     this._updateImpactSparks(dt);
+    this._updateWakeTrail(dt, reducedMotion);
+    this._updateShockwaves(dt);
   }
 
   /**
@@ -471,6 +479,14 @@ export class Spaceship {
     const hullDamage = clamp(5 + impactSpeed * 0.12, 5, 22);
     this.applyHullDamage(hullDamage);
     this._spawnImpactSparks(normalX, normalY);
+    this._shockwaves.push({
+      x: this.x - normalX * this.collisionRadius * 0.5,
+      y: this.y - normalY * this.collisionRadius * 0.5,
+      radius: 16,
+      maxRadius: 72,
+      life: 0.38,
+      maxLife: 0.38,
+    });
 
     this.angularVelocity += (normalX * this.vy - normalY * this.vx) * 0.015;
     this.hitFlashTimer = 0.28;
@@ -492,8 +508,10 @@ export class Spaceship {
     const minDim = Math.min(viewport.width, viewport.height);
     const scale = clamp(minDim / 720, 0.78, 1.2);
 
+    this._renderWakeTrail(ctx, camera, viewport);
     this._renderPhotonSparks(ctx, camera, viewport);
     this._renderImpactSparks(ctx, camera, viewport);
+    this._renderShockwaves(ctx, camera, viewport);
 
     ctx.save();
     ctx.translate(screenX, screenY);
@@ -874,6 +892,90 @@ export class Spaceship {
       ctx.beginPath();
       ctx.arc(sx, sy, p.size * alpha, 0, Math.PI * 2);
       ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _updateWakeTrail(dt, reducedMotion) {
+    if (reducedMotion) {
+      this._wakeTrail = [];
+      return;
+    }
+    const speed = this.getSpeed();
+    this._trailAccum += dt;
+    if (speed > 8 && this._trailAccum >= 0.035) {
+      this._trailAccum = 0;
+      const hx = Math.cos(this.rotation);
+      const hy = Math.sin(this.rotation);
+      this._wakeTrail.push({
+        x: this.x - hx * 24,
+        y: this.y - hy * 24,
+        life: 0.55,
+        maxLife: 0.55,
+        boosting: this.isBoosting,
+      });
+      if (this._wakeTrail.length > 22) {
+        this._wakeTrail.shift();
+      }
+    }
+    for (let i = this._wakeTrail.length - 1; i >= 0; i -= 1) {
+      this._wakeTrail[i].life -= dt;
+      if (this._wakeTrail[i].life <= 0) {
+        this._wakeTrail.splice(i, 1);
+      }
+    }
+  }
+
+  _renderWakeTrail(ctx, camera, viewport) {
+    if (this._wakeTrail.length < 2) {
+      return;
+    }
+    const halfW = viewport.width * 0.5;
+    const halfH = viewport.height * 0.5;
+    ctx.save();
+    for (let i = 1; i < this._wakeTrail.length; i += 1) {
+      const prev = this._wakeTrail[i - 1];
+      const curr = this._wakeTrail[i];
+      const t = clamp(curr.life / curr.maxLife, 0, 1);
+      ctx.strokeStyle = curr.boosting
+        ? `rgba(116, 224, 255, ${(t * 0.55).toFixed(2)})`
+        : `rgba(255, 214, 134, ${(t * 0.35).toFixed(2)})`;
+      ctx.lineWidth = 1.2 + t * 2.6;
+      ctx.beginPath();
+      ctx.moveTo(halfW + (prev.x - camera.x), halfH + (prev.y - camera.y));
+      ctx.lineTo(halfW + (curr.x - camera.x), halfH + (curr.y - camera.y));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _updateShockwaves(dt) {
+    for (let i = this._shockwaves.length - 1; i >= 0; i -= 1) {
+      const s = this._shockwaves[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this._shockwaves.splice(i, 1);
+        continue;
+      }
+      const progress = 1 - s.life / s.maxLife;
+      s.radius = lerp(16, s.maxRadius, progress);
+    }
+  }
+
+  _renderShockwaves(ctx, camera, viewport) {
+    if (this._shockwaves.length === 0) {
+      return;
+    }
+    const halfW = viewport.width * 0.5;
+    const halfH = viewport.height * 0.5;
+    ctx.save();
+    for (const s of this._shockwaves) {
+      const alpha = clamp(s.life / s.maxLife, 0, 1);
+      ctx.strokeStyle = `rgba(255, 162, 112, ${(alpha * 0.72).toFixed(2)})`;
+      ctx.lineWidth = 2.4 * alpha;
+      ctx.beginPath();
+      ctx.arc(halfW + (s.x - camera.x), halfH + (s.y - camera.y), s.radius, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.restore();
   }
