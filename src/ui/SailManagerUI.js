@@ -29,6 +29,8 @@ export class SailManagerUI {
 
     this.foldBtn = doc?.getElementById("btn-hangar-fold") ?? null;
     this.repairBtn = doc?.getElementById("btn-hangar-repair") ?? null;
+    this.useKitBtn = doc?.getElementById("btn-hangar-use-kit") ?? null;
+    this.systemStatusEl = doc?.getElementById("hangar-system-status") ?? null;
     this.angleSlider = doc?.getElementById("hangar-sail-angle") ?? null;
     this.angleValueEl = doc?.getElementById("hangar-sail-angle-value") ?? null;
 
@@ -75,6 +77,14 @@ export class SailManagerUI {
 
     this._bindEvent(this.repairBtn, "click", () => {
       const res = this.gameplayScene.ship.sail.repairInHangar();
+      if (res.success) {
+        this.sync();
+        this.callbacks.onChanged?.();
+      }
+    });
+
+    this._bindEvent(this.useKitBtn, "click", () => {
+      const res = this.gameplayScene.useRepairKit();
       if (res.success) {
         this.sync();
         this.callbacks.onChanged?.();
@@ -183,6 +193,25 @@ export class SailManagerUI {
         this.repairBtn.textContent = `Repair Sail (${repairCost} Cr)`;
         this.repairBtn.disabled = sail.credits < repairCost;
       }
+    }
+
+    const kits = ship.damage.repairKits;
+    const needsAnyRepair =
+      ship.hull < ship.maxHull || sail.durability < maxDur;
+    if (this.useKitBtn) {
+      this.useKitBtn.textContent = `Use Repair Kit (${kits})`;
+      this.useKitBtn.disabled = kits <= 0 || !needsAnyRepair;
+    }
+
+    if (this.systemStatusEl) {
+      const failures = ship.damage.getActiveFailures(
+        ship.hull / ship.maxHull,
+        sail.getIntegrityRatio()
+      );
+      this.systemStatusEl.textContent =
+        failures.length > 0
+          ? `Faults: ${failures.map((f) => f.label).join(", ")}`
+          : `All Systems Nominal · Hull ${Math.round(ship.hull)}%`;
     }
 
     if (this.angleSlider) {

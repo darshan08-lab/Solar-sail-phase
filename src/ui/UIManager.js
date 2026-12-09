@@ -54,8 +54,15 @@ export class UIManager {
       },
       onFieldRepair: () => {
         const res = this.gameplayScene.repairSailField();
-        if (res.repaired > 0) {
+        if (res.repaired > 0 || res.hullRepaired > 0) {
           this.audio.playObjectiveComplete();
+        }
+      },
+      onUseRepairKit: () => {
+        const res = this.gameplayScene.useRepairKit();
+        if (res.success) {
+          this.audio.playObjectiveComplete();
+          this.saveCurrentRun();
         }
       },
       onTouchSteer: (dir) => this.gameplayScene.setTouchSteer(dir),
@@ -147,8 +154,14 @@ export class UIManager {
         this.audio.playUiClick();
       } else if (event.code === "KeyR" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
         const res = this.gameplayScene.repairSailField();
-        if (res.repaired > 0) {
+        if (res.repaired > 0 || res.hullRepaired > 0) {
           this.audio.playObjectiveComplete();
+        }
+      } else if (event.code === "KeyT" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
+        const res = this.gameplayScene.useRepairKit();
+        if (res.success) {
+          this.audio.playObjectiveComplete();
+          this.saveCurrentRun();
         }
       } else if (event.code === "KeyU") {
         if (this.sailHangar.isOpen()) {
@@ -224,6 +237,10 @@ export class UIManager {
       }),
       events.on("passage:cleared", () => {
         this.audio.playObjectiveComplete();
+      }),
+      events.on("resource:collected", () => {
+        this.audio.playUiClick();
+        this.saveCurrentRun();
       }),
       events.on("ship:recovered", () => {
         this.audio.playPauseToggle(false);

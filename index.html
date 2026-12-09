@@ -192,6 +192,14 @@
               <span>Repair</span>
             </button>
             <button
+              id="btn-hud-kit"
+              class="icon-pill-btn"
+              type="button"
+              title="Use Repair Resource Kit (T)"
+            >
+              <span>Kit (<em id="hud-kits-count" class="kit-count">1</em>)</span>
+            </button>
+            <button
               id="btn-hud-hangar"
               class="icon-pill-btn"
               type="button"
@@ -305,6 +313,10 @@
               <strong id="hud-distance" class="gauge-value">0 km</strong>
               <span id="hud-region" class="gauge-sub">Solis Tailstream</span>
             </div>
+          </div>
+
+          <div id="hud-system-faults" class="system-faults-banner" hidden>
+            SYSTEM FAULT
           </div>
 
           <div id="hud-condition-alert" class="condition-alert" hidden>
@@ -479,7 +491,13 @@
                   <button id="btn-hangar-repair" class="hud-action-chip" type="button">
                     Integrity 100%
                   </button>
+                  <button id="btn-hangar-use-kit" class="hud-action-chip" type="button">
+                    Use Repair Kit (1)
+                  </button>
                 </div>
+              </div>
+              <div id="hangar-system-status" class="hangar-system-status">
+                All Systems Nominal · Hull 100%
               </div>
               <div class="hangar-durability-row">
                 <span>Durability <strong id="hangar-durability">100 / 100 (100%)</strong></span>

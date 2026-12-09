@@ -1,6 +1,7 @@
 import { clamp, lerp } from "../utils/math.js";
 import { computeSolarSailForce } from "../physics/SolarSailPhysics.js";
 import { SailSystem } from "../sail/SailSystem.js";
+import { DamageSystem } from "../ship/DamageSystem.js";
 
 /**
  * Normalize an angle in radians into [-PI, PI].
@@ -30,9 +31,11 @@ export class Spaceship {
    * @param {number} [options.energy=85]
    * @param {number} [options.collisionRadius=26]
    * @param {SailSystem} [options.sailSystem]
+   * @param {DamageSystem} [options.damageSystem]
    */
   constructor(options = {}) {
     this.sail = options.sailSystem ?? new SailSystem(options.sailOptions);
+    this.damage = options.damageSystem ?? new DamageSystem(options.damageOptions);
 
     this.x = options.x ?? 0;
     this.y = options.y ?? 0;
@@ -67,6 +70,8 @@ export class Spaceship {
     this.solarCapture = 0.85;
     this.sailEfficiency = 0.72;
     this.recommendedSailAngleDeg = null;
+    this.activeFailures = [];
+    this.sensorsOffline = false;
     this.lastForce = {
       forceX: 0,
       forceY: 0,
@@ -90,6 +95,7 @@ export class Spaceship {
    */
   reset() {
     this.sail.reset();
+    this.damage.reset();
     this.x = 0;
     this.y = 0;
     this.vx = 12;
@@ -112,6 +118,8 @@ export class Spaceship {
     this.hitFlashTimer = 0;
     this.invulnerableTimer = 0;
     this.recoveryFlashTimer = 0;
+    this.activeFailures = [];
+    this.sensorsOffline = false;
     this._photonSparks = [];
     this._impactSparks = [];
   }
@@ -177,6 +185,14 @@ export class Spaceship {
       return { repaired, hullRepaired, energySpent: energyCost };
     }
     return { repaired: 0, hullRepaired: 0, energySpent: 0 };
+  }
+
+  /**
+   * Consume 1 collected Repair Kit resource to restore +35 hull and +35 sail durability.
+   * @returns {{ success: boolean, hullRestored: number, sailRestored: number }}
+   */
+  useRepairKit() {
+    return this.damage.repairWithKit(this);
   }
 
   /**
@@ -270,27 +286,36 @@ export class Spaceship {
     this.recoveryFlashTimer = Math.max(0, this.recoveryFlashTimer - dt);
 
     const profile = this.sail.getPhysicsProfile();
+    const perf = this.damage.getPerformanceModifiers(
+      this.hull,
+      this.maxHull,
+      this.sail.getIntegrityRatio()
+    );
+    this.activeFailures = perf.failures;
+    this.sensorsOffline = perf.sensorsOffline;
 
     const turn = clamp(controls?.turn ?? 0, -1, 1);
     const sailDelta = clamp(controls?.sailDelta ?? 0, -1, 1);
     const boostRequested = Boolean(controls?.boost);
     const brakeRequested = Boolean(controls?.brake);
 
-    // Spacecraft rotational torque scales with Sail Responsiveness upgrades.
-    const angularAccel = 5.4 * profile.turnMultiplier;
+    // Spacecraft rotational torque scales with Sail Responsiveness and thruster health.
+    const angularAccel = 5.4 * profile.turnMultiplier * perf.turnMult;
     const angularDamping = 4.2;
     this.angularVelocity += turn * angularAccel * dt;
     this.angularVelocity *= Math.exp(-angularDamping * dt);
     this.rotation = normalizeAngle(this.rotation + this.angularVelocity * dt);
 
-    // Sail angle trim responsiveness scales with Sail Material & Responsiveness upgrades.
+    // Sail angle trim responsiveness scales with Sail Material, Upgrades, and Gimbal health.
     if (sailDelta !== 0) {
-      this.adjustSailAngle(sailDelta * 95 * profile.responsivenessMultiplier * dt);
+      this.adjustSailAngle(
+        sailDelta * 95 * profile.responsivenessMultiplier * perf.gimbalMult * dt
+      );
     }
 
     const sailFollow = reducedMotion
       ? 1
-      : Math.min(1, dt * 14 * profile.responsivenessMultiplier);
+      : Math.min(1, dt * 14 * profile.responsivenessMultiplier * perf.gimbalMult);
     this.visualSailAngle = lerp(this.visualSailAngle, this.sailAngle, sailFollow);
     this.bankTilt = lerp(
       this.bankTilt,
@@ -298,9 +323,12 @@ export class Spaceship {
       reducedMotion ? 1 : Math.min(1, dt * 9)
     );
 
-    // Deployment & folding state.
+    // Deployment & folding state (capacitor fault locks boost below 28% hull).
     this.isBoosting =
-      this.sail.isDeployed && boostRequested && this.energy > 1.5;
+      this.sail.isDeployed &&
+      !perf.boostLocked &&
+      boostRequested &&
+      this.energy > 1.5;
     this.isBraking = brakeRequested && !this.isBoosting;
 
     let targetDeployment = 0;
@@ -319,7 +347,7 @@ export class Spaceship {
         ? 0
         : this.sailDeployment;
 
-    // Pure solar radiation pressure coupled to sail material, upgrades, and integrity.
+    // Pure solar radiation pressure coupled to sail material, upgrades, integrity, and faults.
     const sailWorldAngle = this.getSailWorldAngle();
     const force = computeSolarSailForce({
       sailWorldAngle,
@@ -328,7 +356,7 @@ export class Spaceship {
       windDirectionY: solarWind.directionY,
       baseForce: 84,
       reflectivity: profile.reflectivity,
-      efficiencyMultiplier: profile.efficiencyMultiplier,
+      efficiencyMultiplier: profile.efficiencyMultiplier * perf.efficiencyMult,
       mass: this.mass,
       deployment: effectiveDeployment,
     });
@@ -353,8 +381,9 @@ export class Spaceship {
       }
     } else {
       const recharge = this.sail.isDeployed
-        ? 2.8 + force.cosAlpha * 6.4 * Math.min(1.3, profile.efficiencyMultiplier)
-        : 0.9;
+        ? (2.8 + force.cosAlpha * 6.4 * Math.min(1.3, profile.efficiencyMultiplier)) *
+          perf.rechargeMult
+        : 0.9 * perf.rechargeMult;
       this.energy = clamp(this.energy + recharge * dt, 0, 100);
     }
 
@@ -376,9 +405,10 @@ export class Spaceship {
     this.vx *= dragFactor;
     this.vy *= dragFactor;
 
+    const effectiveMaxSpeed = this.maxSpeed * perf.maxSpeedMult;
     const speed = this.getSpeed();
-    if (speed > this.maxSpeed) {
-      const ratio = this.maxSpeed / speed;
+    if (speed > effectiveMaxSpeed) {
+      const ratio = effectiveMaxSpeed / speed;
       this.vx *= ratio;
       this.vy *= ratio;
     }

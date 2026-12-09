@@ -24,6 +24,8 @@ export class GameplayHudUI {
     this.missionsBtn = doc?.getElementById("btn-hud-missions") ?? null;
     this.foldBtn = doc?.getElementById("btn-hud-fold") ?? null;
     this.repairBtn = doc?.getElementById("btn-hud-repair") ?? null;
+    this.kitBtn = doc?.getElementById("btn-hud-kit") ?? null;
+    this.kitsCountEl = doc?.getElementById("hud-kits-count") ?? null;
 
     this.speedEl = doc?.getElementById("hud-speed") ?? null;
     this.speedBarEl = doc?.getElementById("hud-speed-bar") ?? null;
@@ -46,6 +48,7 @@ export class GameplayHudUI {
     this.boundaryAlertEl = doc?.getElementById("hud-boundary-alert") ?? null;
     this.hazardAlertEl = doc?.getElementById("hud-hazard-alert") ?? null;
     this.conditionAlertEl = doc?.getElementById("hud-condition-alert") ?? null;
+    this.systemFaultsEl = doc?.getElementById("hud-system-faults") ?? null;
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
@@ -75,6 +78,7 @@ export class GameplayHudUI {
     this._bindEvent(this.missionsBtn, "click", () => this.callbacks.onOpenMissions?.());
     this._bindEvent(this.foldBtn, "click", () => this.callbacks.onToggleFold?.());
     this._bindEvent(this.repairBtn, "click", () => this.callbacks.onFieldRepair?.());
+    this._bindEvent(this.kitBtn, "click", () => this.callbacks.onUseRepairKit?.());
 
     this._bindHoldButton(
       this.steerLeftBtn,
@@ -296,6 +300,30 @@ export class GameplayHudUI {
         this.conditionAlertEl.hidden = false;
       } else {
         this.conditionAlertEl.hidden = true;
+      }
+    }
+
+    if (this.kitsCountEl && telemetry.repairKits != null) {
+      this.kitsCountEl.textContent = String(telemetry.repairKits);
+    }
+    if (this.kitBtn && telemetry.repairKits != null) {
+      const needsRepair =
+        Number(telemetry.sailIntegrityPct ?? 100) < 100 ||
+        Number(telemetry.hullPct ?? 100) < 100;
+      this.kitBtn.disabled = telemetry.repairKits <= 0 || !needsRepair;
+    }
+
+    if (this.systemFaultsEl) {
+      if (telemetry.dockedRepairStation) {
+        this.systemFaultsEl.textContent = `DOCKED AT ${telemetry.dockedRepairStation.toUpperCase()} — REPAIRING`;
+        this.systemFaultsEl.dataset.kind = "docked";
+        this.systemFaultsEl.hidden = false;
+      } else if (telemetry.systemFailures && telemetry.systemFailures.length > 0) {
+        this.systemFaultsEl.textContent = `SYSTEM FAULT: ${telemetry.systemFailures.join(" · ")}`;
+        this.systemFaultsEl.dataset.kind = "fault";
+        this.systemFaultsEl.hidden = false;
+      } else {
+        this.systemFaultsEl.hidden = true;
       }
     }
 

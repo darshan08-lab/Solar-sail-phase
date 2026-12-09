@@ -839,6 +839,35 @@ body {
   color: #d6f4ff;
 }
 
+.kit-count {
+  font-style: normal;
+  color: var(--accent-emerald);
+}
+
+.system-faults-banner {
+  align-self: center;
+  padding: 0.38rem 0.88rem;
+  border-radius: 999px;
+  background: rgba(110, 20, 28, 0.86);
+  border: 1px solid rgba(255, 110, 110, 0.68);
+  color: #ffe2e2;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(8px);
+}
+
+.system-faults-banner[data-kind="docked"] {
+  background: rgba(16, 74, 54, 0.86);
+  border-color: rgba(94, 227, 161, 0.68);
+  color: #dcffef;
+}
+
+.hangar-system-status {
+  font-size: 0.78rem;
+  color: var(--accent-cyan);
+}
+
 .boundary-alert {
   align-self: center;
   padding: 0.4rem 0.9rem;

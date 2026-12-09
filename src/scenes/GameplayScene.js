@@ -6,6 +6,7 @@ import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
 import { SpaceHazards } from "../world/SpaceHazards.js";
 import { SpaceConditions } from "../world/SpaceConditions.js";
+import { RepairStations } from "../world/RepairStations.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 import { MissionSystem } from "../missions/MissionSystem.js";
 
@@ -28,6 +29,7 @@ export class GameplayScene {
     this.asteroids = new AsteroidField();
     this.hazards = new SpaceHazards();
     this.conditions = new SpaceConditions();
+    this.repairStations = new RepairStations();
     this.beacons = new NavigationBeacons();
     this.navigator = new SolarWindNavigator();
     this.missions = new MissionSystem();
@@ -60,6 +62,7 @@ export class GameplayScene {
     this._missionProgressLabel = "";
     this._conditionAlert = null;
     this._conditionKind = "nominal";
+    this._dockedRepairStation = null;
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -164,6 +167,8 @@ export class GameplayScene {
     this.asteroids.reset(this.ship.x, this.ship.y);
     this.hazards.reset();
     this.conditions.reset();
+    this.repairStations.reset();
+    this._dockedRepairStation = null;
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -186,6 +191,7 @@ export class GameplayScene {
     this._missionProgressLabel = "";
     this._conditionAlert = null;
     this._conditionKind = "nominal";
+    this._dockedRepairStation = null;
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
@@ -235,6 +241,15 @@ export class GameplayScene {
     this.asteroids.reset(this.ship.x, this.ship.y);
     this.hazards.reset();
     this.conditions.reset();
+    if (snapshot.damage) {
+      this.ship.damage.loadSnapshot(snapshot.damage);
+    }
+    if (snapshot.repairStations) {
+      this.repairStations.loadSnapshot(snapshot.repairStations);
+    } else {
+      this.repairStations.reset();
+    }
+    this._dockedRepairStation = null;
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -291,8 +306,23 @@ export class GameplayScene {
       destinationIndex: this.navigator.destinationIndex,
       destinationsReached: this.navigator.destinationsReached,
       sail: this.ship.sail.toSnapshot(),
+      damage: this.ship.damage.toSnapshot(),
+      repairStations: this.repairStations.toSnapshot(),
       missions: this.missions.toSnapshot(),
     };
+  }
+
+  /**
+   * Consume 1 collected Repair Resource Kit to repair ship health & sail durability.
+   * @returns {{ success: boolean, hullRestored: number, sailRestored: number }}
+   */
+  useRepairKit() {
+    const res = this.ship.useRepairKit();
+    if (res.success) {
+      this._emitHudState();
+      this.context?.events?.emit("sail:repaired", res);
+    }
+    return res;
   }
 
   /**
@@ -495,6 +525,17 @@ export class GameplayScene {
       }
     }
 
+    // Repair Stations docking & Repair Resource Crate pickups.
+    const repairUpdate = this.repairStations.update(dt, this.ship);
+    this._dockedRepairStation = repairUpdate.dockedStation
+      ? repairUpdate.dockedStation.name
+      : null;
+    if (repairUpdate.collectedCrates > 0) {
+      this.context?.events?.emit("resource:collected", {
+        repairKits: this.ship.damage.repairKits,
+      });
+    }
+
     // Spacecraft Emergency Recovery when hull integrity reaches critical zero.
     if (this.ship.hull <= 0) {
       this.ship.triggerEmergencyRecovery(0, 0);
@@ -629,6 +670,7 @@ export class GameplayScene {
     this.starfield.render(ctx, viewport, renderCam);
     this.environment.renderWorldLayers(ctx, renderCam, viewport);
     this.hazards.render(ctx, renderCam, viewport);
+    this.repairStations.render(ctx, renderCam, viewport, this._reducedMotion);
     this.conditions.render(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
@@ -785,6 +827,10 @@ export class GameplayScene {
       missionsCompletedCount: this.missions.completedIds.size,
       conditionAlert: this._conditionAlert,
       conditionKind: this._conditionKind,
+      repairKits: this.ship.damage.repairKits,
+      dockedRepairStation: this._dockedRepairStation,
+      systemFailures: this.ship.activeFailures.map((f) => f.label),
+      sensorsOffline: this.ship.sensorsOffline,
     });
   }
 

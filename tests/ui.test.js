@@ -74,6 +74,8 @@ function createMockDomEnv() {
     "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
+    "btn-hud-kit",
+    "hud-kits-count",
     "hud-speed",
     "hud-speed-bar",
     "hud-sail-angle",
@@ -93,6 +95,7 @@ function createMockDomEnv() {
     "hud-distance",
     "hud-region",
     "hud-hazard-alert",
+    "hud-system-faults",
     "hud-condition-alert",
     "hud-boundary-alert",
     "hud-objective-title",
@@ -143,6 +146,8 @@ function createMockDomEnv() {
     "hangar-durability-bar",
     "btn-hangar-fold",
     "btn-hangar-repair",
+    "btn-hangar-use-kit",
+    "hangar-system-status",
     "hangar-sail-angle",
     "hangar-sail-angle-value",
     "btn-material-kapton",
@@ -212,6 +217,8 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
+    "btn-hud-kit",
+    "hud-kits-count",
     "hud-speed",
     "hud-speed-bar",
     "hud-sail-angle",
@@ -231,6 +238,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-distance",
     "hud-region",
     "hud-hazard-alert",
+    "hud-system-faults",
     "hud-condition-alert",
     "hud-boundary-alert",
     "hud-objective-title",
@@ -278,6 +286,8 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hangar-durability-bar",
     "btn-hangar-fold",
     "btn-hangar-repair",
+    "btn-hangar-use-kit",
+    "hangar-system-status",
     "hangar-sail-angle",
     "hangar-sail-angle-value",
     "btn-material-kapton",
@@ -406,7 +416,9 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.ok(elements.get("hud-energy").textContent.includes("%"));
   assert.ok(elements.get("hud-hull").textContent.includes("%"));
   assert.equal(elements.get("hud-hazard-alert").hidden, true);
+  assert.equal(elements.get("hud-system-faults").hidden, true);
   assert.equal(elements.get("hud-condition-alert").hidden, true);
+  assert.equal(elements.get("hud-kits-count").textContent, "1");
   assert.ok(elements.get("hud-distance").textContent.includes("km"));
   assert.equal(elements.get("hud-boundary-alert").hidden, true);
   assert.ok(elements.get("hud-region").textContent.length > 0);
@@ -439,6 +451,9 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   elements.get("btn-hud-hangar").dispatch("click");
   assert.equal(elements.get("sail-hangar-modal").hidden, false);
   assert.equal(game.isPaused, true);
+  gameplayScene.ship.hull = 60;
+  elements.get("btn-hangar-use-kit").dispatch("click");
+  assert.equal(gameplayScene.ship.hull, 95);
   elements.get("btn-upgrade-efficiency").dispatch("click");
   assert.equal(gameplayScene.ship.sail.efficiencyLevel, 2);
   elements.get("btn-close-hangar").dispatch("click");
