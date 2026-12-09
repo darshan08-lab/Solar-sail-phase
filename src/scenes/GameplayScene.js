@@ -9,6 +9,7 @@ import { SpaceConditions } from "../world/SpaceConditions.js";
 import { RepairStations } from "../world/RepairStations.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 import { MissionSystem } from "../missions/MissionSystem.js";
+import { LevelSystem } from "../levels/LevelSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -33,6 +34,7 @@ export class GameplayScene {
     this.beacons = new NavigationBeacons();
     this.navigator = new SolarWindNavigator();
     this.missions = new MissionSystem();
+    this.levels = new LevelSystem();
 
     this.context = null;
     this.time = 0;
@@ -63,6 +65,8 @@ export class GameplayScene {
     this._conditionAlert = null;
     this._conditionKind = "nominal";
     this._dockedRepairStation = null;
+    this._levelProgress = 0;
+    this._levelProgressLabel = "";
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -113,8 +117,10 @@ export class GameplayScene {
   enter(data) {
     if (data?.snapshot) {
       this.loadSnapshot(data.snapshot);
+    } else if (typeof data?.levelIndex === "number") {
+      this.startLevel(data.levelIndex);
     } else if (data?.reset) {
-      this.resetRun();
+      this.startLevel(this.levels.currentLevelIndex);
     } else {
       this._emitHudState();
     }
@@ -149,24 +155,47 @@ export class GameplayScene {
 
   /**
    * Reset spacecraft, environment, asteroids, beacons, and mission progress.
+   * @param {number} [levelIndex]
    */
-  resetRun() {
+  resetRun(levelIndex) {
+    return this.startLevel(levelIndex ?? this.levels.currentLevelIndex);
+  }
+
+  /**
+   * Initialize and launch a specific playable level (0..7) with its physics & hazards.
+   * @param {number} levelIndex
+   * @returns {object} Started level definition.
+   */
+  startLevel(levelIndex = 0) {
     this._manualWindOverride = false;
+    const level = this.levels.startLevel(levelIndex);
+
     this.ship.reset();
+    this.ship.x = level.startPos.x;
+    this.ship.y = level.startPos.y;
+    this.ship.vx = level.startPos.vx;
+    this.ship.vy = level.startPos.vy;
+    this.ship.rotation = level.startPos.rotation;
+    this.ship.setSailAngle(level.startPos.sailAngle);
+    this.ship.visualSailAngle = level.startPos.sailAngle;
+
     this.environment.reset();
 
     const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
-    this.solarWind.angle = windSample.angle;
-    this.solarWind.targetAngle = windSample.angle;
-    this.solarWind.strength = windSample.strength;
-    this.solarWind.directionX = windSample.directionX;
-    this.solarWind.directionY = windSample.directionY;
+    const initialWind = level.baseWind ?? windSample;
+    this.solarWind.angle = initialWind.angle;
+    this.solarWind.targetAngle = initialWind.angle;
+    this.solarWind.strength = initialWind.strength;
+    this.solarWind.directionX = Math.cos(initialWind.angle);
+    this.solarWind.directionY = Math.sin(initialWind.angle);
     this.solarWind.regionName = windSample.regionName;
     this.solarWind.systemName = windSample.systemName;
 
+    this.asteroids.count = level.asteroidCount ?? 16;
     this.asteroids.reset(this.ship.x, this.ship.y);
     this.hazards.reset();
     this.conditions.reset();
+    this.conditions.setWeatherMode(level.weatherMode ?? "standard");
     this.repairStations.reset();
     this._dockedRepairStation = null;
     this.beacons.reset(
@@ -189,13 +218,15 @@ export class GameplayScene {
     this._missionToastText = "";
     this._missionProgress = 0;
     this._missionProgressLabel = "";
+    this._levelProgress = 0;
+    this._levelProgressLabel = level.subtitle;
     this._conditionAlert = null;
     this._conditionKind = "nominal";
-    this._dockedRepairStation = null;
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
     this._emitHudState();
+    return level;
   }
 
   /**
@@ -288,6 +319,9 @@ export class GameplayScene {
     } else {
       this.missions.reset(this.ship.x, this.ship.y, this.solarWind.angle);
     }
+    if (typeof snapshot.levelIndex === "number") {
+      this.levels.startLevel(snapshot.levelIndex);
+    }
     this._emitHudState();
   }
 
@@ -321,6 +355,7 @@ export class GameplayScene {
       repairStations: this.repairStations.toSnapshot(),
       progression: this.ship.progression.toSnapshot(),
       missions: this.missions.toSnapshot(),
+      levelIndex: this.levels.currentLevelIndex,
     };
   }
 
@@ -419,13 +454,29 @@ export class GameplayScene {
     this._recoveryBannerTimer = Math.max(0, this._recoveryBannerTimer - dt);
     this._missionToastTimer = Math.max(0, this._missionToastTimer - dt);
 
+    let weakZoneActive = false;
     if (!this._manualWindOverride) {
+      const currentLevel = this.levels.getCurrentLevel();
       const baseSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
+      const nearStart =
+        Math.hypot(
+          this.ship.x - currentLevel.startPos.x,
+          this.ship.y - currentLevel.startPos.y
+        ) < 360;
+      const windInput =
+        currentLevel.baseWind && nearStart
+          ? {
+              ...baseSample,
+              angle: currentLevel.baseWind.angle,
+              strength: currentLevel.baseWind.strength,
+            }
+          : baseSample;
       const conditioned = this.conditions.applyWindConditions(
-        baseSample,
+        windInput,
         this.ship.x,
         this.ship.y
       );
+      weakZoneActive = Boolean(conditioned.weakZoneName);
       this.solarWind.regionName = conditioned.regionName;
       this.solarWind.systemName = baseSample.systemName;
       this.solarWind.targetAngle = conditioned.angle;
@@ -642,6 +693,24 @@ export class GameplayScene {
       });
     }
 
+    // Advance Level Progression & Completion Conditions.
+    const levelRes = this.levels.update(dt, {
+      ship: this.ship,
+      environment: this.environment,
+      solarWind: this.solarWind,
+      movedDistanceKm: hadAsteroidCollision ? 0 : movedKm,
+      inWeakZone: weakZoneActive,
+    });
+    this._levelProgress = levelRes.progress;
+    this._levelProgressLabel = levelRes.progressLabel;
+
+    if (levelRes.completedLevel) {
+      this.context?.events?.emit("level:completed", {
+        level: levelRes.completedLevel,
+        unlockedNextIndex: levelRes.unlockedNextIndex,
+      });
+    }
+
     // Smooth camera follow with velocity look-ahead.
     const lookAheadX = this.ship.vx * 0.35;
     const lookAheadY = this.ship.vy * 0.35;
@@ -711,6 +780,7 @@ export class GameplayScene {
     this.conditions.render(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.levels.render(ctx, renderCam, viewport, this.environment);
     this.missions.render(
       ctx,
       renderCam,
@@ -871,6 +941,11 @@ export class GameplayScene {
       pilotRank: this.ship.progression.getRankProgress().rankName,
       pilotXp: this.ship.progression.xp,
       inventory: { ...this.ship.progression.inventory },
+      levelIndex: this.levels.currentLevelIndex,
+      levelName: this.levels.getCurrentLevel().name,
+      levelDifficulty: this.levels.getCurrentLevel().difficulty,
+      levelProgress: this._levelProgress,
+      levelProgressLabel: this._levelProgressLabel,
     });
   }
 

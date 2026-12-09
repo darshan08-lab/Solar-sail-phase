@@ -1,0 +1,213 @@
+import { LEVEL_DEFINITIONS } from "../levels/LevelSystem.js";
+
+/**
+ * Controls the 8-Level Campaign Select modal and Level Complete overlay.
+ */
+export class LevelSelectUI {
+  /**
+   * @param {object} options
+   * @param {Document} [options.doc]
+   * @param {import("../scenes/GameplayScene.js").GameplayScene} options.gameplayScene
+   * @param {(levelIndex: number) => void} options.onSelectLevel
+   * @param {() => void} options.onClose
+   * @param {() => void} options.onNextLevel
+   * @param {() => void} options.onReplayLevel
+   * @param {() => void} options.onContinueFreeSail
+   */
+  constructor(options) {
+    const doc = options.doc ?? (typeof document !== "undefined" ? document : null);
+    this.doc = doc;
+    this.gameplayScene = options.gameplayScene;
+    this.callbacks = options;
+
+    this.levelsModal = doc?.getElementById("levels-modal") ?? null;
+    this.closeLevelsBtn = doc?.getElementById("btn-close-levels") ?? null;
+    this.levelsListEl = doc?.getElementById("levels-list") ?? null;
+
+    this.completeModal = doc?.getElementById("level-complete-modal") ?? null;
+    this.completeTitleEl = doc?.getElementById("level-complete-title") ?? null;
+    this.completeRewardsEl = doc?.getElementById("level-complete-rewards") ?? null;
+    this.completeUnlockEl = doc?.getElementById("level-complete-unlock") ?? null;
+    this.nextLevelBtn = doc?.getElementById("btn-next-level") ?? null;
+    this.replayLevelBtn = doc?.getElementById("btn-replay-level") ?? null;
+    this.continueFreeBtn = doc?.getElementById("btn-level-continue") ?? null;
+
+    this.levelButtons = [];
+    for (let i = 0; i < LEVEL_DEFINITIONS.length; i += 1) {
+      this.levelButtons.push(doc?.getElementById(`btn-level-${i}`) ?? null);
+    }
+
+    this._cleanups = [];
+  }
+
+  /**
+   * Bind level selection, modal close, and level completion button handlers.
+   */
+  init() {
+    this._bindEvent(this.closeLevelsBtn, "click", () => this.closeLevels());
+    this._bindEvent(this.levelsModal, "click", (e) => {
+      if (e.target === this.levelsModal) {
+        this.closeLevels();
+      }
+    });
+
+    for (let i = 0; i < this.levelButtons.length; i += 1) {
+      this._bindEvent(this.levelButtons[i], "click", () => {
+        if (this.gameplayScene.levels.isUnlocked(i)) {
+          this.closeLevels(false);
+          this.callbacks.onSelectLevel?.(i);
+        }
+      });
+    }
+
+    this._bindEvent(this.nextLevelBtn, "click", () => {
+      this.closeCompleteModal(false);
+      this.callbacks.onNextLevel?.();
+    });
+    this._bindEvent(this.replayLevelBtn, "click", () => {
+      this.closeCompleteModal(false);
+      this.callbacks.onReplayLevel?.();
+    });
+    this._bindEvent(this.continueFreeBtn, "click", () => {
+      this.closeCompleteModal(false);
+      this.callbacks.onContinueFreeSail?.();
+    });
+  }
+
+  /**
+   * Open the Level Select modal and sync unlock/completion badges.
+   */
+  openLevels() {
+    this.syncLevels();
+    if (this.levelsModal) {
+      this.levelsModal.hidden = false;
+    }
+  }
+
+  /**
+   * Close the Level Select modal.
+   * @param {boolean} [notify=true]
+   */
+  closeLevels(notify = true) {
+    if (this.levelsModal) {
+      this.levelsModal.hidden = true;
+    }
+    if (notify) {
+      this.callbacks.onClose?.();
+    }
+  }
+
+  /**
+   * Show the Level Complete modal with rewards and Next Level action.
+   * @param {object} payload
+   */
+  openCompleteModal({ level, unlockedNextIndex }) {
+    if (this.completeTitleEl && level) {
+      this.completeTitleEl.textContent = `Level ${level.index + 1}: ${level.name}`;
+    }
+    if (this.completeRewardsEl && level?.rewards) {
+      this.completeRewardsEl.textContent = level.rewards.summary;
+    }
+    if (this.completeUnlockEl) {
+      if (typeof unlockedNextIndex === "number") {
+        const nextLvl = LEVEL_DEFINITIONS[unlockedNextIndex];
+        this.completeUnlockEl.textContent = `Unlocked Level ${
+          unlockedNextIndex + 1
+        }: ${nextLvl.name}`;
+        this.completeUnlockEl.hidden = false;
+      } else if (level && level.index === LEVEL_DEFINITIONS.length - 1) {
+        this.completeUnlockEl.textContent =
+          "All 8 Solar Sail Levels Completed!";
+        this.completeUnlockEl.hidden = false;
+      } else {
+        this.completeUnlockEl.hidden = true;
+      }
+    }
+
+    const hasNext =
+      level && level.index + 1 < LEVEL_DEFINITIONS.length &&
+      this.gameplayScene.levels.isUnlocked(level.index + 1);
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.hidden = !hasNext;
+    }
+    if (this.completeModal) {
+      this.completeModal.hidden = false;
+    }
+  }
+
+  /**
+   * Close the Level Complete modal.
+   * @param {boolean} [notify=true]
+   */
+  closeCompleteModal(notify = true) {
+    if (this.completeModal) {
+      this.completeModal.hidden = true;
+    }
+    if (notify) {
+      this.callbacks.onContinueFreeSail?.();
+    }
+  }
+
+  /**
+   * Check whether either Level Select or Level Complete modal is open.
+   * @returns {boolean}
+   */
+  isOpen() {
+    return (
+      Boolean(this.levelsModal && !this.levelsModal.hidden) ||
+      Boolean(this.completeModal && !this.completeModal.hidden)
+    );
+  }
+
+  /**
+   * Synchronize lock/completed states across all 8 level cards.
+   */
+  syncLevels() {
+    const summaries = this.gameplayScene.levels.getLevelSummaries();
+    for (let i = 0; i < summaries.length; i += 1) {
+      const btn = this.levelButtons[i];
+      const info = summaries[i];
+      if (!btn) continue;
+
+      btn.disabled = !info.unlocked;
+      btn.setAttribute("aria-disabled", String(!info.unlocked));
+      btn.textContent = info.completed
+        ? "Replay ✓"
+        : info.unlocked
+          ? "Launch"
+          : "Locked";
+
+      const badge = this.doc?.getElementById(`level-status-${i}`);
+      if (badge) {
+        badge.textContent = info.completed
+          ? "Completed"
+          : info.unlocked
+            ? "Unlocked"
+            : "Locked";
+        badge.dataset.status = info.completed
+          ? "completed"
+          : info.unlocked
+            ? "active"
+            : "pending";
+      }
+    }
+  }
+
+  /**
+   * Release bound listeners.
+   */
+  destroy() {
+    for (const off of this._cleanups) {
+      off();
+    }
+    this._cleanups = [];
+  }
+
+  _bindEvent(el, type, handler) {
+    if (!el || typeof el.addEventListener !== "function") {
+      return;
+    }
+    el.addEventListener(type, handler);
+    this._cleanups.push(() => el.removeEventListener?.(type, handler));
+  }
+}

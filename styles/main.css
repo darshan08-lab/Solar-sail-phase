@@ -899,6 +899,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.level-rewards-text {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--accent-emerald);
+}
+
+.level-unlock-text {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--accent-solar);
+}
+
 .boundary-alert {
   align-self: center;
   padding: 0.4rem 0.9rem;

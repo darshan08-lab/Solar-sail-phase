@@ -5,6 +5,7 @@ import { ModalManager } from "./ModalManager.js";
 import { SailManagerUI } from "./SailManagerUI.js";
 import { MissionsModalUI } from "./MissionsModalUI.js";
 import { ProgressionModalUI } from "./ProgressionModalUI.js";
+import { LevelSelectUI } from "./LevelSelectUI.js";
 
 /**
  * Top-level UI router coordinating Main Menu, Gameplay HUD, Pause Screen, and Modals.
@@ -38,6 +39,7 @@ export class UIManager {
       doc: this.doc,
       onPlay: () => this.startNewGame(),
       onContinue: () => this.continueGame(),
+      onOpenLevels: () => this.openLevelsModal(),
       onHowToPlay: () => this.openModal("howToPlay"),
       onSettings: () => this.openModal("settings"),
       onToggleSound: () => this.toggleSound(),
@@ -49,6 +51,7 @@ export class UIManager {
       onToggleSound: () => this.toggleSound(),
       onOpenHangar: () => this.openSailHangar(),
       onOpenInventory: () => this.openInventoryModal(),
+      onOpenLevels: () => this.openLevelsModal(),
       onOpenMissions: () => this.openMissionsModal(),
       onToggleFold: () => {
         this.gameplayScene.toggleSailDeployment();
@@ -116,6 +119,26 @@ export class UIManager {
       },
     });
 
+    this.levelSelect = new LevelSelectUI({
+      doc: this.doc,
+      gameplayScene: this.gameplayScene,
+      onSelectLevel: (idx) => this.startLevelByIndex(idx),
+      onClose: () => this.closeLevelsModal(),
+      onNextLevel: () => {
+        const nextIdx = Math.min(
+          7,
+          this.gameplayScene.levels.currentLevelIndex + 1
+        );
+        this.startLevelByIndex(nextIdx);
+      },
+      onReplayLevel: () => {
+        this.startLevelByIndex(this.gameplayScene.levels.currentLevelIndex);
+      },
+      onContinueFreeSail: () => {
+        this.game.resume();
+      },
+    });
+
     this.modals = new ModalManager({
       doc: this.doc,
       initialSettings: this.settings,
@@ -136,6 +159,11 @@ export class UIManager {
         return;
       }
       if (event.code === "Escape") {
+        if (this.levelSelect.isOpen()) {
+          this.levelSelect.closeLevels();
+          this.levelSelect.closeCompleteModal();
+          return;
+        }
         if (this.inventoryModal.isOpen()) {
           this.inventoryModal.close();
           return;
@@ -162,7 +190,8 @@ export class UIManager {
           this.modals.isOpen() ||
           this.sailHangar.isOpen() ||
           this.missionsModal.isOpen() ||
-          this.inventoryModal.isOpen()
+          this.inventoryModal.isOpen() ||
+          this.levelSelect.isOpen()
         ) {
           return;
         }
@@ -221,6 +250,12 @@ export class UIManager {
         } else if (this.mode === "playing" || this.mode === "paused") {
           this.openInventoryModal();
         }
+      } else if (event.code === "KeyL") {
+        if (this.levelSelect.isOpen()) {
+          this.levelSelect.closeLevels();
+        } else {
+          this.openLevelsModal();
+        }
       }
     };
   }
@@ -236,10 +271,15 @@ export class UIManager {
     this.sailHangar.init();
     this.missionsModal.init();
     this.inventoryModal.init();
+    this.levelSelect.init();
     this.modals.close(false);
     this.sailHangar.close(false);
     this.missionsModal.close(false);
     this.inventoryModal.close(false);
+    this.levelSelect.closeLevels(false);
+    this.levelSelect.closeCompleteModal(false);
+
+    this.gameplayScene.levels.loadCampaignSnapshot(this.storage.loadCampaign());
 
     this.applySettings(this.settings);
     this.refreshSavedRunState();
@@ -277,6 +317,13 @@ export class UIManager {
         this.audio.playObjectiveComplete();
         this.saveCurrentRun();
       }),
+      events.on("level:completed", (payload) => {
+        this.audio.playObjectiveComplete();
+        this.storage.saveCampaign(this.gameplayScene.levels.toCampaignSnapshot());
+        this.saveCurrentRun();
+        this.game.pause();
+        this.levelSelect.openCompleteModal(payload);
+      }),
       events.on("mission:data_collected", () => {
         this.audio.playUiClick();
       }),
@@ -304,10 +351,21 @@ export class UIManager {
    * Start a fresh gameplay session from the Main Menu.
    */
   startNewGame() {
+    this.startLevelByIndex(0);
+  }
+
+  /**
+   * Launch a specific playable level (0..7) in gameplay mode.
+   * @param {number} levelIndex
+   */
+  startLevelByIndex(levelIndex) {
     this.audio.playUiClick();
     this.modals.close(false);
+    this.levelSelect.closeLevels(false);
+    this.levelSelect.closeCompleteModal(false);
     this.game.resume();
-    this.game.scenes.switchTo("gameplay", { reset: true });
+    this.game.scenes.switchTo("gameplay", { levelIndex });
+    this.storage.saveCampaign(this.gameplayScene.levels.toCampaignSnapshot());
     this.saveCurrentRun();
     this._setMode("playing");
   }
@@ -487,6 +545,38 @@ export class UIManager {
   }
 
   /**
+   * Open the 8-Level Campaign Select modal.
+   */
+  openLevelsModal() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.sailHangar.close(false);
+    this.missionsModal.close(false);
+    this.inventoryModal.close(false);
+    this._hangarReturnMode = this.mode;
+    if (this.mode === "playing") {
+      this.game.pause();
+    } else if (this.mode === "paused") {
+      this.pauseMenu.setVisible(false);
+    }
+    this.levelSelect.openLevels();
+  }
+
+  /**
+   * Close the Level Select modal and restore previous state.
+   */
+  closeLevelsModal() {
+    this.audio.playUiClick();
+    this.levelSelect.closeLevels(false);
+    if (this._hangarReturnMode === "playing") {
+      this.game.resume();
+    } else if (this._hangarReturnMode === "paused") {
+      this.pauseMenu.setVisible(true);
+    }
+    this._hangarReturnMode = null;
+  }
+
+  /**
    * Toggle global audio mute state across all UI controls.
    * @returns {boolean}
    */
@@ -579,6 +669,7 @@ export class UIManager {
     this.sailHangar.destroy();
     this.missionsModal.destroy();
     this.inventoryModal.destroy();
+    this.levelSelect.destroy();
   }
 
   _setMode(mode) {

@@ -1,5 +1,6 @@
 const SETTINGS_KEY = "solar_sail_settings_v1";
 const SAVE_KEY = "solar_sail_run_save_v1";
+const CAMPAIGN_KEY = "solar_sail_campaign_v1";
 
 export const DEFAULT_SETTINGS = Object.freeze({
   masterVolume: 0.75,
@@ -110,6 +111,37 @@ export class StorageManager {
    */
   clearSave() {
     this._removeItem(SAVE_KEY);
+  }
+
+  /**
+   * Load campaign level unlocks and completed level IDs.
+   * @returns {{ unlockedLevelIndex: number, completedLevelIds: string[], currentLevelIndex: number }}
+   */
+  loadCampaign() {
+    const raw = this._getItem(CAMPAIGN_KEY);
+    if (!raw) {
+      return { unlockedLevelIndex: 0, completedLevelIds: [], currentLevelIndex: 0 };
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      return {
+        unlockedLevelIndex: Math.max(0, Number(parsed.unlockedLevelIndex ?? 0)),
+        completedLevelIds: Array.isArray(parsed.completedLevelIds)
+          ? parsed.completedLevelIds
+          : [],
+        currentLevelIndex: Math.max(0, Number(parsed.currentLevelIndex ?? 0)),
+      };
+    } catch {
+      return { unlockedLevelIndex: 0, completedLevelIds: [], currentLevelIndex: 0 };
+    }
+  }
+
+  /**
+   * Persist campaign level unlocks and completion progress.
+   * @param {object} campaign
+   */
+  saveCampaign(campaign) {
+    this._setItem(CAMPAIGN_KEY, JSON.stringify(campaign));
   }
 
   _resolveStorage() {

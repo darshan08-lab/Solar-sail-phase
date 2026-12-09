@@ -24,6 +24,7 @@ export class SpaceConditions {
   reset() {
     this.time = 0;
     this.weatherPhase = "nominal";
+    this.weatherMode = "standard";
     this.phaseTimer = 11;
     this.eventIndex = 0;
     this.shearAngleOffset = 0;
@@ -81,6 +82,30 @@ export class SpaceConditions {
       this._createRestrictedPath("Gamma Gauntlet", -420, -240, 0.42, 310, 118),
       this._createRestrictedPath("Debris Lock Channel", 540, 740, -0.58, 300, 116),
     ];
+  }
+
+  /**
+   * Configure weather behavior mode for the active level.
+   * @param {"calm" | "standard" | "reversal" | "storm" | "unstable"} mode
+   */
+  setWeatherMode(mode = "standard") {
+    this.weatherMode = mode;
+    this.weatherPhase = "nominal";
+    this.shearAngleOffset = 0;
+    this.targetShearOffset = 0;
+    this.burstStrengthBonus = 0;
+
+    if (mode === "calm") {
+      this.phaseTimer = 9999;
+    } else if (mode === "reversal") {
+      this.phaseTimer = 2.0;
+    } else if (mode === "storm") {
+      this.phaseTimer = 2.0;
+    } else if (mode === "unstable") {
+      this.phaseTimer = 5.5;
+    } else {
+      this.phaseTimer = 11;
+    }
   }
 
   /**
@@ -465,9 +490,21 @@ export class SpaceConditions {
   }
 
   _advanceWeatherCycle() {
+    if (this.weatherMode === "calm") {
+      this.weatherPhase = "nominal";
+      this.phaseTimer = 9999;
+      return;
+    }
+
     if (this.weatherPhase === "nominal") {
       this.eventIndex += 1;
-      if (this.eventIndex % 2 === 1) {
+      if (this.weatherMode === "storm") {
+        this.weatherPhase = "burst_warning";
+        this.phaseTimer = 1.8;
+      } else if (this.weatherMode === "reversal") {
+        this.weatherPhase = "shear_warning";
+        this.phaseTimer = 1.6;
+      } else if (this.eventIndex % 2 === 1) {
         this.weatherPhase = "burst_warning";
         this.phaseTimer = 2.2;
       } else {
@@ -477,11 +514,17 @@ export class SpaceConditions {
     } else if (this.weatherPhase === "burst_warning") {
       this.triggerSolarBurst();
     } else if (this.weatherPhase === "shear_warning") {
-      const sign = this.eventIndex % 4 === 0 ? -1 : 1;
-      this.triggerWindShear(sign * 1.05);
+      const sign = this.eventIndex % 2 === 0 ? -1 : 1;
+      const mag = this.weatherMode === "reversal" ? 1.8 : 1.05;
+      this.triggerWindShear(sign * mag);
     } else {
       this.weatherPhase = "nominal";
-      this.phaseTimer = 11.5;
+      this.phaseTimer =
+        this.weatherMode === "storm" || this.weatherMode === "reversal"
+          ? 4.5
+          : this.weatherMode === "unstable"
+            ? 5.5
+            : 11.5;
       this.targetShearOffset = 0;
     }
   }

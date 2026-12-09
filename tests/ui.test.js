@@ -64,6 +64,7 @@ function createMockDomEnv() {
     "btn-play",
     "btn-continue",
     "continue-meta",
+    "btn-menu-levels",
     "btn-how-to-play",
     "btn-settings",
     "btn-menu-sound",
@@ -72,7 +73,9 @@ function createMockDomEnv() {
     "btn-hud-sound",
     "btn-hud-hangar",
     "btn-hud-inventory",
+    "btn-hud-levels",
     "btn-hud-missions",
+    "hud-level-badge",
     "btn-hud-fold",
     "btn-hud-repair",
     "btn-hud-kit",
@@ -186,6 +189,32 @@ function createMockDomEnv() {
     "ship-hull-level",
     "ship-capacitor-level",
     "ship-thruster-level",
+    "levels-modal",
+    "btn-close-levels",
+    "levels-list",
+    "level-complete-modal",
+    "level-complete-title",
+    "level-complete-rewards",
+    "level-complete-unlock",
+    "btn-next-level",
+    "btn-replay-level",
+    "btn-level-continue",
+    "btn-level-0",
+    "btn-level-1",
+    "btn-level-2",
+    "btn-level-3",
+    "btn-level-4",
+    "btn-level-5",
+    "btn-level-6",
+    "btn-level-7",
+    "level-status-0",
+    "level-status-1",
+    "level-status-2",
+    "level-status-3",
+    "level-status-4",
+    "level-status-5",
+    "level-status-6",
+    "level-status-7",
   ];
 
   const elements = new Map();
@@ -229,6 +258,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-play",
     "btn-continue",
     "continue-meta",
+    "btn-menu-levels",
     "btn-how-to-play",
     "btn-settings",
     "btn-menu-sound",
@@ -237,7 +267,9 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-hud-sound",
     "btn-hud-hangar",
     "btn-hud-inventory",
+    "btn-hud-levels",
     "btn-hud-missions",
+    "hud-level-badge",
     "btn-hud-fold",
     "btn-hud-repair",
     "btn-hud-kit",
@@ -348,6 +380,32 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "ship-hull-level",
     "ship-capacitor-level",
     "ship-thruster-level",
+    "levels-modal",
+    "btn-close-levels",
+    "levels-list",
+    "level-complete-modal",
+    "level-complete-title",
+    "level-complete-rewards",
+    "level-complete-unlock",
+    "btn-next-level",
+    "btn-replay-level",
+    "btn-level-continue",
+    "btn-level-0",
+    "btn-level-1",
+    "btn-level-2",
+    "btn-level-3",
+    "btn-level-4",
+    "btn-level-5",
+    "btn-level-6",
+    "btn-level-7",
+    "level-status-0",
+    "level-status-1",
+    "level-status-2",
+    "level-status-3",
+    "level-status-4",
+    "level-status-5",
+    "level-status-6",
+    "level-status-7",
   ];
 
   for (const id of requiredIds) {
@@ -524,6 +582,15 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   elements.get("btn-close-inventory").dispatch("click");
   assert.equal(elements.get("inventory-modal").hidden, true);
   assert.equal(game.isPaused, false);
+
+  // Open Level Select from HUD, verify Level 1 unlocked and Level 2 locked initially.
+  elements.get("btn-hud-levels").dispatch("click");
+  assert.equal(elements.get("levels-modal").hidden, false);
+  assert.equal(elements.get("btn-level-0").disabled, false);
+  assert.equal(elements.get("btn-level-1").disabled, true);
+  elements.get("btn-level-0").dispatch("click");
+  assert.equal(elements.get("levels-modal").hidden, true);
+  assert.equal(gameplayScene.levels.currentLevelIndex, 0);
 
   // Pause via HUD Pause button.
   elements.get("btn-hud-pause").dispatch("click");

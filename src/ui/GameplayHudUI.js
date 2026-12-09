@@ -22,7 +22,9 @@ export class GameplayHudUI {
     this.soundBtn = doc?.getElementById("btn-hud-sound") ?? null;
     this.hangarBtn = doc?.getElementById("btn-hud-hangar") ?? null;
     this.inventoryBtn = doc?.getElementById("btn-hud-inventory") ?? null;
+    this.levelsBtn = doc?.getElementById("btn-hud-levels") ?? null;
     this.missionsBtn = doc?.getElementById("btn-hud-missions") ?? null;
+    this.levelBadgeEl = doc?.getElementById("hud-level-badge") ?? null;
     this.foldBtn = doc?.getElementById("btn-hud-fold") ?? null;
     this.repairBtn = doc?.getElementById("btn-hud-repair") ?? null;
     this.kitBtn = doc?.getElementById("btn-hud-kit") ?? null;
@@ -77,6 +79,7 @@ export class GameplayHudUI {
     this._bindEvent(this.soundBtn, "click", () => this.callbacks.onToggleSound?.());
     this._bindEvent(this.hangarBtn, "click", () => this.callbacks.onOpenHangar?.());
     this._bindEvent(this.inventoryBtn, "click", () => this.callbacks.onOpenInventory?.());
+    this._bindEvent(this.levelsBtn, "click", () => this.callbacks.onOpenLevels?.());
     this._bindEvent(this.missionsBtn, "click", () => this.callbacks.onOpenMissions?.());
     this._bindEvent(this.foldBtn, "click", () => this.callbacks.onToggleFold?.());
     this._bindEvent(this.repairBtn, "click", () => this.callbacks.onFieldRepair?.());
@@ -221,6 +224,11 @@ export class GameplayHudUI {
       this.objectiveTargetEl.textContent = `${Math.round(distance).toLocaleString()} / ${Number(
         telemetry.objectiveTargetKm
       ).toLocaleString()} km`;
+    }
+    if (this.levelBadgeEl && telemetry.levelName) {
+      this.levelBadgeEl.textContent = `L${(telemetry.levelIndex ?? 0) + 1} · ${
+        telemetry.levelName
+      }`;
     }
     if (this.objectiveBarEl) {
       this.objectiveBarEl.style.width = `${Math.round(progress * 100)}%`;

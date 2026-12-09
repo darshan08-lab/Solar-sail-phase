@@ -109,6 +109,11 @@
               <small id="continue-meta">No saved flight</small>
             </button>
 
+            <button id="btn-menu-levels" class="menu-btn" type="button">
+              <span>Levels</span>
+              <small>8 Campaign Stages</small>
+            </button>
+
             <div class="menu-secondary-row">
               <button id="btn-how-to-play" class="menu-btn menu-btn-compact" type="button">
                 How to Play
@@ -138,7 +143,7 @@
         <header class="hud-topbar">
           <div class="hud-brand">
             <span class="brand-dot" aria-hidden="true"></span>
-            <span>SOLAR SAIL</span>
+            <span id="hud-level-badge">L1 · First Flight</span>
           </div>
 
           <div class="objective-card" aria-label="Current Objective">
@@ -166,6 +171,14 @@
           </div>
 
           <div class="hud-top-actions">
+            <button
+              id="btn-hud-levels"
+              class="icon-pill-btn"
+              type="button"
+              title="Select Level (L)"
+            >
+              <span>Levels</span>
+            </button>
             <button
               id="btn-hud-missions"
               class="icon-pill-btn"
@@ -422,6 +435,130 @@
             <button id="btn-main-menu" class="menu-btn menu-btn-ghost" type="button">
               Save &amp; Main Menu
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECT MODAL -->
+      <section
+        id="levels-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="levels-title"
+        hidden
+      >
+        <div class="modal-card hangar-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">8-STAGE CAMPAIGN</span>
+              <h2 id="levels-title" class="modal-title">Select Level</h2>
+            </div>
+            <button
+              id="btn-close-levels"
+              class="close-btn"
+              type="button"
+              aria-label="Close Level Select"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div id="levels-list" class="modal-body missions-list">
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>1. First Flight <span id="level-status-0" class="mission-status-badge" data-status="active">Unlocked</span></strong>
+                <button id="btn-level-0" class="hud-action-chip" type="button">Launch</button>
+              </div>
+              <p>Learn basic sail controls (Difficulty 1/8).</p>
+              <small>Reward: +60 Cr · +4 Metal · +2 Nav</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>2. Solar Drift <span id="level-status-1" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-1" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Navigate using changing solar winds (Difficulty 2/8).</p>
+              <small>Reward: +80 Cr · +4 Research · +3 Nav</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>3. Asteroid Passage <span id="level-status-2" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-2" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Avoid moving asteroids (Difficulty 3/8).</p>
+              <small>Reward: +100 Cr · +8 Metal · +3 Repair</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>4. Wind Reversal <span id="level-status-3" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-3" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Handle changing solar wind directions (Difficulty 4/8).</p>
+              <small>Reward: +120 Cr · +6 Nav · +4 Research</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>5. Planetary Orbit <span id="level-status-4" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-4" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Navigate around planets (Difficulty 5/8).</p>
+              <small>Reward: +140 Cr · +8 Research · +5 Metal</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>6. Solar Storm <span id="level-status-5" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-5" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Survive powerful solar wind bursts (Difficulty 6/8).</p>
+              <small>Reward: +165 Cr · +6 Repair · +1 Kit</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>7. Deep Space <span id="level-status-6" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-6" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Travel through weak wind regions (Difficulty 7/8).</p>
+              <small>Reward: +190 Cr · +10 Research · +8 Nav</small>
+            </article>
+            <article class="mission-list-item">
+              <div class="mission-item-top">
+                <strong>8. Final Voyage <span id="level-status-7" class="mission-status-badge" data-status="pending">Locked</span></strong>
+                <button id="btn-level-7" class="hud-action-chip" type="button" disabled>Locked</button>
+              </div>
+              <p>Complete a difficult long-distance mission (Difficulty 8/8).</p>
+              <small>Reward: +300 Cr · Full Resource Cache · +350 XP</small>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE MODAL -->
+      <section
+        id="level-complete-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="level-complete-title"
+        hidden
+      >
+        <div class="modal-card pause-card">
+          <span class="modal-eyebrow">STAGE CLEARED</span>
+          <h2 id="level-complete-title" class="modal-title">Level 1: First Flight</h2>
+          <p id="level-complete-rewards" class="level-rewards-text">+60 Cr</p>
+          <p id="level-complete-unlock" class="level-unlock-text">Unlocked Level 2: Solar Drift</p>
+          <div class="pause-actions">
+            <button id="btn-next-level" class="menu-btn menu-btn-primary" type="button">
+              Next Level
+            </button>
+            <div class="menu-secondary-row">
+              <button id="btn-replay-level" class="menu-btn menu-btn-compact" type="button">
+                Replay Level
+              </button>
+              <button id="btn-level-continue" class="menu-btn menu-btn-compact" type="button">
+                Continue Sailing
+              </button>
+            </div>
           </div>
         </div>
       </section>

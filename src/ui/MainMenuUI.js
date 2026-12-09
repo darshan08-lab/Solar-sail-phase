@@ -18,6 +18,7 @@ export class MainMenuUI {
     this.playBtn = doc?.getElementById("btn-play") ?? null;
     this.continueBtn = doc?.getElementById("btn-continue") ?? null;
     this.continueHint = doc?.getElementById("continue-meta") ?? null;
+    this.levelsBtn = doc?.getElementById("btn-menu-levels") ?? null;
     this.howToPlayBtn = doc?.getElementById("btn-how-to-play") ?? null;
     this.settingsBtn = doc?.getElementById("btn-settings") ?? null;
     this.soundBtn = doc?.getElementById("btn-menu-sound") ?? null;
@@ -36,6 +37,7 @@ export class MainMenuUI {
         this.callbacks.onContinue?.();
       }
     });
+    this._bindClick(this.levelsBtn, () => this.callbacks.onOpenLevels?.());
     this._bindClick(this.howToPlayBtn, () => this.callbacks.onHowToPlay?.());
     this._bindClick(this.settingsBtn, () => this.callbacks.onSettings?.());
     this._bindClick(this.soundBtn, () => this.callbacks.onToggleSound?.());
