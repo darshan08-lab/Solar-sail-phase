@@ -1,8 +1,9 @@
 import { clamp, lerp, wrap } from "../utils/math.js";
 import { Spaceship, normalizeAngle } from "../entities/Spaceship.js";
+import { Starfield } from "../world/Starfield.js";
+import { SpaceEnvironment } from "../world/SpaceEnvironment.js";
 import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
-import { SpaceScene } from "./SpaceScene.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -11,15 +12,14 @@ export const OBJECTIVES = [
   { title: "Deep Space Cruise", targetKm: 15000 },
 ];
 
-const WIND_CURRENTS = [2.75, 2.35, 3.05, 1.95, 2.55];
-
 /**
- * Interactive Phase 4 gameplay scene powered by sail-angle solar wind physics,
- * ship momentum, dynamic wind currents, navigation beacons, and asteroid collisions.
+ * Interactive Phase 5 gameplay scene combining explorable 2D space environment,
+ * solar wind regions, smooth parallax camera, and sail-angle physics.
  */
 export class GameplayScene {
   constructor() {
-    this.backdrop = new SpaceScene();
+    this.starfield = new Starfield();
+    this.environment = new SpaceEnvironment();
     this.ship = new Spaceship();
     this.asteroids = new AsteroidField();
     this.beacons = new NavigationBeacons();
@@ -31,21 +31,26 @@ export class GameplayScene {
     this.camera = { x: 0, y: 0, shake: 0 };
     this.solarWind = {
       strength: 1.08,
-      angle: WIND_CURRENTS[0],
-      targetAngle: WIND_CURRENTS[0],
-      directionX: Math.cos(WIND_CURRENTS[0]),
-      directionY: Math.sin(WIND_CURRENTS[0]),
+      angle: 2.65,
+      targetAngle: 2.65,
+      directionX: Math.cos(2.65),
+      directionY: Math.sin(2.65),
+      regionName: "Solis Tailstream",
+      systemName: "Solis Prime",
     };
 
     this.distanceTravelled = 0;
     this.objectiveIndex = 0;
     this.collisionCount = 0;
+    this.debrisSalvaged = 0;
+    this.nearBoundary = false;
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
     this._reducedMotion = false;
+    this._manualWindOverride = false;
 
     this._windParticles = this._createWindParticles(56);
   }
@@ -80,7 +85,6 @@ export class GameplayScene {
    */
   init(context) {
     this.context = context;
-    this.backdrop.init(context);
   }
 
   /**
@@ -102,18 +106,19 @@ export class GameplayScene {
    * @param {object} settings
    */
   applySettings(settings = {}) {
-    this.backdrop.applySettings(settings);
+    this.environment.applySettings(settings);
     if (typeof settings.reducedMotion === "boolean") {
       this._reducedMotion = settings.reducedMotion;
     }
   }
 
   /**
-   * Explicitly set solar wind angle (radians) and strength (useful for wind currents & tests).
+   * Explicitly set solar wind angle (radians) and strength (useful for testing).
    * @param {number} angleRad
    * @param {number} [strength]
    */
   setSolarWind(angleRad, strength) {
+    this._manualWindOverride = true;
     this.solarWind.angle = normalizeAngle(angleRad);
     this.solarWind.targetAngle = this.solarWind.angle;
     this.solarWind.directionX = Math.cos(this.solarWind.angle);
@@ -124,17 +129,35 @@ export class GameplayScene {
   }
 
   /**
-   * Reset spacecraft, asteroids, beacons, wind stream, and mission progress.
+   * Reset spacecraft, environment, asteroids, beacons, and mission progress.
    */
   resetRun() {
+    this._manualWindOverride = false;
     this.ship.reset();
-    this.setSolarWind(WIND_CURRENTS[0], 1.08);
+    this.environment.reset();
+
+    const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
+    this.solarWind.angle = windSample.angle;
+    this.solarWind.targetAngle = windSample.angle;
+    this.solarWind.strength = windSample.strength;
+    this.solarWind.directionX = windSample.directionX;
+    this.solarWind.directionY = windSample.directionY;
+    this.solarWind.regionName = windSample.regionName;
+    this.solarWind.systemName = windSample.systemName;
+
     this.asteroids.reset(this.ship.x, this.ship.y);
-    this.beacons.reset(this.ship.x, this.ship.y, this.solarWind.angle);
+    this.beacons.reset(
+      this.ship.x,
+      this.ship.y,
+      this.solarWind.angle,
+      this.environment.boundaryRadius * 0.85
+    );
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.distanceTravelled = 0;
     this.objectiveIndex = 0;
     this.collisionCount = 0;
+    this.debrisSalvaged = 0;
+    this.nearBoundary = false;
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
@@ -146,6 +169,7 @@ export class GameplayScene {
    * @param {object} snapshot
    */
   loadSnapshot(snapshot) {
+    this._manualWindOverride = false;
     this.ship.x = Number(snapshot.x ?? 0);
     this.ship.y = Number(snapshot.y ?? 0);
     this.ship.vx = Number(snapshot.vx ?? 12);
@@ -155,10 +179,19 @@ export class GameplayScene {
     this.ship.visualSailAngle = this.ship.sailAngle;
     this.ship.energy = clamp(Number(snapshot.energy ?? 85), 0, 100);
 
-    this.setSolarWind(
-      Number(snapshot.solarWindAngle ?? WIND_CURRENTS[0]),
-      clamp(Number(snapshot.solarWindStrength ?? 1.08), 0.5, 2.0)
+    const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
+    this.solarWind.angle = Number(snapshot.solarWindAngle ?? windSample.angle);
+    this.solarWind.targetAngle = this.solarWind.angle;
+    this.solarWind.strength = clamp(
+      Number(snapshot.solarWindStrength ?? windSample.strength),
+      0.5,
+      2.0
     );
+    this.solarWind.directionX = Math.cos(this.solarWind.angle);
+    this.solarWind.directionY = Math.sin(this.solarWind.angle);
+    this.solarWind.regionName = windSample.regionName;
+    this.solarWind.systemName = windSample.systemName;
+
     this.distanceTravelled = Math.max(0, Number(snapshot.distanceTravelled ?? 0));
     this.objectiveIndex = clamp(
       Math.floor(Number(snapshot.objectiveIndex ?? 0)),
@@ -166,10 +199,16 @@ export class GameplayScene {
       OBJECTIVES.length - 1
     );
     this.collisionCount = Math.max(0, Number(snapshot.collisionCount ?? 0));
+    this.debrisSalvaged = Math.max(0, Number(snapshot.debrisSalvaged ?? 0));
 
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.asteroids.reset(this.ship.x, this.ship.y);
-    this.beacons.reset(this.ship.x, this.ship.y, this.solarWind.angle);
+    this.beacons.reset(
+      this.ship.x,
+      this.ship.y,
+      this.solarWind.angle,
+      this.environment.boundaryRadius * 0.85
+    );
     this.beacons.beaconsCollected = Math.max(0, Number(snapshot.beaconsCollected ?? 0));
     this._emitHudState();
   }
@@ -193,6 +232,7 @@ export class GameplayScene {
       distanceTravelled: Number(this.distanceTravelled.toFixed(1)),
       objectiveIndex: this.objectiveIndex,
       collisionCount: this.collisionCount,
+      debrisSalvaged: this.debrisSalvaged,
       beaconsCollected: this.beacons.beaconsCollected,
     };
   }
@@ -231,16 +271,16 @@ export class GameplayScene {
   }
 
   /**
-   * Forward viewport resize events to background layers.
+   * Forward viewport resize events to starfield parallax layer.
    * @param {object} viewport
    */
   resize(viewport) {
     this.viewport = viewport;
-    this.backdrop.resize(viewport);
+    this.starfield.resize(viewport);
   }
 
   /**
-   * Advance solar wind currents, sail physics, collisions, beacons, and camera.
+   * Advance environment, wind regions, sail physics, collisions, camera, and beacons.
    * @param {number} dt
    * @param {object} frameContext
    */
@@ -248,20 +288,28 @@ export class GameplayScene {
     this.time += dt;
     const input = frameContext?.input ?? null;
 
-    // Smoothly evolve solar wind strength and direction toward current target.
-    this.solarWind.strength =
-      1.08 +
-      0.24 * Math.sin(this.time * 0.42) +
-      0.1 * Math.cos(this.time * 1.15);
+    this.environment.update(dt);
+    this.starfield.update(dt, input);
 
-    const angleDiff = normalizeAngle(
-      this.solarWind.targetAngle - this.solarWind.angle
-    );
-    this.solarWind.angle = normalizeAngle(
-      this.solarWind.angle + angleDiff * Math.min(1, dt * 0.45)
-    );
-    this.solarWind.directionX = Math.cos(this.solarWind.angle);
-    this.solarWind.directionY = Math.sin(this.solarWind.angle);
+    if (!this._manualWindOverride) {
+      const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
+      this.solarWind.regionName = windSample.regionName;
+      this.solarWind.systemName = windSample.systemName;
+      this.solarWind.targetAngle = windSample.angle;
+      this.solarWind.strength = lerp(
+        this.solarWind.strength,
+        windSample.strength,
+        Math.min(1, dt * 1.8)
+      );
+      const angleDiff = normalizeAngle(
+        this.solarWind.targetAngle - this.solarWind.angle
+      );
+      this.solarWind.angle = normalizeAngle(
+        this.solarWind.angle + angleDiff * Math.min(1, dt * 1.4)
+      );
+      this.solarWind.directionX = Math.cos(this.solarWind.angle);
+      this.solarWind.directionY = Math.sin(this.solarWind.angle);
+    }
 
     const controls = this._processInputs(input);
     const prevX = this.ship.x;
@@ -269,7 +317,28 @@ export class GameplayScene {
 
     this.ship.update(controls, dt, this.solarWind, this._reducedMotion);
 
-    // Obstacle drift & circle collision detection.
+    // Space environment interactions (planets, stars, salvageable space debris).
+    const envInteraction = this.environment.checkInteractions(this.ship);
+    if (envInteraction.salvagedDebris > 0) {
+      this.debrisSalvaged += envInteraction.salvagedDebris;
+      this.context?.events?.emit("debris:salvaged", {
+        debrisSalvaged: this.debrisSalvaged,
+      });
+    }
+    if (envInteraction.collidedBody || envInteraction.debrisBumped) {
+      this.collisionCount += 1;
+      this.camera.shake = this._reducedMotion ? 0 : 7;
+      this.context?.events?.emit("ship:collision", {
+        collisionCount: this.collisionCount,
+        obstacle: envInteraction.collidedBody,
+      });
+    }
+
+    // Exploration boundary enforcement.
+    const boundaryState = this.environment.enforceBoundary(this.ship, dt);
+    this.nearBoundary = boundaryState.nearBoundary;
+
+    // Asteroid drift & collision detection.
     this.asteroids.update(dt, this.ship.x, this.ship.y);
     const impacts = this.asteroids.checkCollisions(this.ship);
     for (const impact of impacts) {
@@ -283,11 +352,9 @@ export class GameplayScene {
       }
     }
 
-    // Navigation beacon capture & wind current shifts.
+    // Navigation beacon capture.
     const beaconResult = this.beacons.update(dt, this.ship, this.solarWind.angle);
     if (beaconResult.collected) {
-      this.solarWind.targetAngle =
-        WIND_CURRENTS[this.beacons.beaconsCollected % WIND_CURRENTS.length];
       this.context?.events?.emit("beacon:collected", {
         beaconsCollected: this.beacons.beaconsCollected,
       });
@@ -297,22 +364,13 @@ export class GameplayScene {
     const movedDist = Math.hypot(this.ship.x - prevX, this.ship.y - prevY);
     this.distanceTravelled += movedDist * 3.8;
 
-    // Smooth camera follow with slight velocity look-ahead.
+    // Smooth camera follow with velocity look-ahead.
     const lookAheadX = this.ship.vx * 0.35;
     const lookAheadY = this.ship.vy * 0.35;
     const camSmoothing = Math.min(1, dt * 6);
     this.camera.x = lerp(this.camera.x, this.ship.x + lookAheadX, camSmoothing);
     this.camera.y = lerp(this.camera.y, this.ship.y + lookAheadY, camSmoothing);
     this.camera.shake = Math.max(0, this.camera.shake - dt * 18);
-
-    // Advance background parallax proportionally to ship velocity.
-    this.backdrop.update(dt, {
-      input,
-      cameraDelta: {
-        dx: this.ship.vx * dt * 0.00045,
-        dy: this.ship.vy * dt * 0.00045,
-      },
-    });
 
     // Advance distance objective milestones.
     const currentObj = OBJECTIVES[this.objectiveIndex];
@@ -328,7 +386,7 @@ export class GameplayScene {
       });
     }
 
-    // Stream solar wind photon particles along solar wind vector.
+    // Stream solar wind photon particles along active solar wind vector.
     const windSpeed =
       0.16 + this.solarWind.strength * 0.14 + (this.ship.isBoosting ? 0.08 : 0);
     for (const p of this._windParticles) {
@@ -350,7 +408,7 @@ export class GameplayScene {
   }
 
   /**
-   * Render backdrop, solar wind photon streams, beacons, asteroids, and the Solar Sail spacecraft.
+   * Render parallax galaxies/nebulae/stars, solar systems, debris, beacons, asteroids, and ship.
    * @param {CanvasRenderingContext2D} ctx
    * @param {{ width: number, height: number }} viewport
    */
@@ -366,7 +424,9 @@ export class GameplayScene {
       y: this.camera.y + shakeY,
     };
 
-    this.backdrop.render(ctx, viewport);
+    this.environment.renderBackdropLayers(ctx, renderCam, viewport);
+    this.starfield.render(ctx, viewport, renderCam);
+    this.environment.renderWorldLayers(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.beacons.render(ctx, renderCam, viewport, this._reducedMotion);
     this.asteroids.render(ctx, renderCam, viewport);
@@ -466,7 +526,7 @@ export class GameplayScene {
       shipHeadingDeg: Math.round((this.ship.rotation * 180) / Math.PI),
       solarWindStrength: this.solarWind.strength,
       solarWindAngleDeg: Math.round((this.solarWind.angle * 180) / Math.PI),
-      solarWindPct: Math.round((this.solarWind.strength / 1.42) * 100),
+      solarWindPct: Math.round((this.solarWind.strength / 1.85) * 100),
       sailEfficiencyPct: Math.round(this.ship.sailEfficiency * 100),
       energy: this.ship.energy,
       distanceTravelled: this.distanceTravelled,
@@ -476,6 +536,10 @@ export class GameplayScene {
       isBoosting: this.ship.isBoosting,
       collisionCount: this.collisionCount,
       beaconsCollected: this.beacons.beaconsCollected,
+      regionName: this.solarWind.regionName,
+      systemName: this.solarWind.systemName,
+      nearBoundary: this.nearBoundary,
+      debrisSalvaged: this.debrisSalvaged,
     });
   }
 

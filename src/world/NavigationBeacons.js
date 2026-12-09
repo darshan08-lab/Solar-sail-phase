@@ -22,15 +22,18 @@ export class NavigationBeacons {
    * @param {number} shipX
    * @param {number} shipY
    * @param {number} windAngle
+   * @param {number} [maxRadius=2800]
    */
-  reset(shipX, shipY, windAngle) {
+  reset(shipX, shipY, windAngle, maxRadius = 2800) {
     this.beaconsCollected = 0;
     this.time = 0;
+    this.maxRadius = maxRadius;
     this.spawnNext(shipX, shipY, windAngle);
   }
 
   /**
-   * Spawn the next navigation beacon at a crosswind or downwind angle from the ship.
+   * Spawn the next navigation beacon at a crosswind or downwind angle from the ship,
+   * clamped cleanly inside the charted exploration boundary.
    * @param {number} shipX
    * @param {number} shipY
    * @param {number} windAngle
@@ -42,9 +45,19 @@ export class NavigationBeacons {
     const spawnAngle = windAngle + (offsetDeg * Math.PI) / 180;
     const distance = 440 + (this.beaconsCollected % 3) * 90;
 
+    let bx = shipX + Math.cos(spawnAngle) * distance;
+    let by = shipY + Math.sin(spawnAngle) * distance;
+    const limit = this.maxRadius ?? 2800;
+    const distFromOrigin = Math.hypot(bx, by);
+    if (distFromOrigin > limit && distFromOrigin > 0) {
+      const scale = limit / distFromOrigin;
+      bx *= scale;
+      by *= scale;
+    }
+
     this.activeBeacon = {
-      x: shipX + Math.cos(spawnAngle) * distance,
-      y: shipY + Math.sin(spawnAngle) * distance,
+      x: bx,
+      y: by,
       radius: this.beaconRadius,
       offsetDeg,
       initialDistance: distance,

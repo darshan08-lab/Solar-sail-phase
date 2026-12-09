@@ -72,17 +72,21 @@ export class Starfield {
   }
 
   /**
-   * Draw all star layers onto the 2D context.
+   * Draw all star layers onto the 2D context, optionally offset by world camera parallax.
    * @param {CanvasRenderingContext2D} ctx
    * @param {{ width: number, height: number }} viewport
+   * @param {{ x: number, y: number } | null} [camera]
    */
-  render(ctx, viewport) {
+  render(ctx, viewport, camera = null) {
     const { width, height } = viewport;
+    const camX = camera?.x ?? 0;
+    const camY = camera?.y ?? 0;
 
     ctx.save();
     for (const layer of this.layers) {
-      const offsetX = this.parallaxX * layer.parallax;
-      const offsetY = this.parallaxY * layer.parallax;
+      const camScale = layer.parallax * 0.015;
+      const offsetX = this.parallaxX * layer.parallax - camX * camScale;
+      const offsetY = this.parallaxY * layer.parallax - camY * camScale;
       const drawLimit = Math.ceil(layer.stars.length * this._densityScale);
 
       for (let i = 0; i < drawLimit; i += 1) {

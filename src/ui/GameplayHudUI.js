@@ -32,6 +32,8 @@ export class GameplayHudUI {
     this.energyEl = doc?.getElementById("hud-energy") ?? null;
     this.energyBarEl = doc?.getElementById("hud-energy-bar") ?? null;
     this.distanceEl = doc?.getElementById("hud-distance") ?? null;
+    this.regionEl = doc?.getElementById("hud-region") ?? null;
+    this.boundaryAlertEl = doc?.getElementById("hud-boundary-alert") ?? null;
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
@@ -168,6 +170,15 @@ export class GameplayHudUI {
 
     if (this.distanceEl) {
       this.distanceEl.textContent = `${Math.round(distance).toLocaleString()} km`;
+    }
+    if (this.regionEl) {
+      const sectorText = telemetry.systemName
+        ? `${telemetry.systemName} · ${telemetry.regionName}`
+        : telemetry.regionName || "Heliocentric Drift";
+      this.regionEl.textContent = sectorText;
+    }
+    if (this.boundaryAlertEl) {
+      this.boundaryAlertEl.hidden = !telemetry.nearBoundary;
     }
 
     if (this.objectiveTitleEl && telemetry.objectiveTitle) {

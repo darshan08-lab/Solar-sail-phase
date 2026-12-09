@@ -81,6 +81,8 @@ function createMockDomEnv() {
     "hud-energy",
     "hud-energy-bar",
     "hud-distance",
+    "hud-region",
+    "hud-boundary-alert",
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
@@ -174,6 +176,8 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-energy",
     "hud-energy-bar",
     "hud-distance",
+    "hud-region",
+    "hud-boundary-alert",
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
@@ -312,6 +316,8 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.ok(elements.get("hud-wind-arrow").style.transform.includes("deg"));
   assert.ok(elements.get("hud-energy").textContent.includes("%"));
   assert.ok(elements.get("hud-distance").textContent.includes("km"));
+  assert.equal(elements.get("hud-boundary-alert").hidden, true);
+  assert.ok(elements.get("hud-region").textContent.length > 0);
   assert.equal(elements.get("hud-objective-title").textContent, "Catch the Solar Wind");
 
   // Touch flight controls steer, boost, and brake live gameplay state.

@@ -24,6 +24,9 @@ export function createMockContext() {
     fillRect(...args) {
       calls.push(["fillRect", ...args]);
     },
+    strokeRect(...args) {
+      calls.push(["strokeRect", ...args]);
+    },
     beginPath() {
       calls.push(["beginPath"]);
     },

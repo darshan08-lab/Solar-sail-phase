@@ -530,6 +530,19 @@ body {
   background: linear-gradient(90deg, #e04f5f, var(--accent-danger));
 }
 
+.boundary-alert {
+  align-self: center;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(88, 22, 28, 0.78);
+  border: 1px solid rgba(255, 132, 118, 0.55);
+  color: #ffd5cf;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  backdrop-filter: blur(8px);
+}
+
 /* Touch Controls */
 .touch-controls {
   display: none;

@@ -1,6 +1,6 @@
-# Solar Sail — Phase 4: Solar Wind Physics
+# Solar Sail — Phase 5: Space Environment
 
-HTML5 Canvas space-themed game engine, animated UI, controllable spacecraft, and solar radiation pressure physics for **Solar Sail**.
+HTML5 Canvas space-themed game engine, animated UI, solar sailing physics, and explorable 2D space environment for **Solar Sail**.
 
 ## Project Structure
 
@@ -10,14 +10,14 @@ HTML5 Canvas space-themed game engine, animated UI, controllable spacecraft, and
 - `src/physics/SolarSailPhysics.js` — Specular solar radiation pressure model (`cos^2(alpha)` sail-normal directional thrust + absorption).
 - `src/engine/` — Core reusable systems (`Game`, `CanvasManager`, `EventBus`, `InputManager`, `SceneManager`, `StorageManager`, `AudioManager`).
 - `src/entities/` — `Spaceship` entity with momentum, inertia, solar wind force integration, sail animations, direction indicators, and collision response.
-- `src/world/` — `GalaxyBackdrop`, `Starfield`, `DistantPlanets`, `AsteroidField`, and `NavigationBeacons` crosswind waypoints.
-- `src/scenes/` — `SpaceScene` and `GameplayScene`.
+- `src/world/` — Explorable `SpaceEnvironment` (distant galaxies, nebulae, solar systems, orbiting planets, space debris, wind regions, exploration boundaries), `Starfield`, `DistantPlanets`, `GalaxyBackdrop`, `AsteroidField`, and `NavigationBeacons`.
+- `src/scenes/` — `SpaceScene` (menu backdrop) and `GameplayScene` (2D exploration, camera follow, parallax, and physics).
 - `src/ui/` — Modular UI controllers (`UIManager`, `MainMenuUI`, `GameplayHudUI`, `PauseMenuUI`, `ModalManager`).
 - `src/utils/math.js` — Math helpers and deterministic Mulberry32 PRNG.
 
 ## Controls
 
-- **Desktop**: `A`/`D` or `←`/`→` rotate spacecraft, `Mouse` aim/drag/wheel or `Q`/`E` adjust solar sail angle to steer via solar wind, `W`/`↑`/`Space` solar concentrator overdrive, `S`/`↓` furl sail & magnetic brake, `P`/`Esc` pause.
+- **Desktop**: `A`/`D` or `←`/`→` rotate spacecraft, `Mouse` aim/drag/wheel or `Q`/`E` adjust solar sail angle, `W`/`↑`/`Space` solar concentrator overdrive, `S`/`↓` furl sail & magnetic brake, `P`/`Esc` pause.
 - **Mobile**: On-screen `Turn`, `Brake`, and `Boost` buttons plus drag-based sail rotation across the canvas.
 
 ## Launch & Test

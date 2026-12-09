@@ -138,6 +138,9 @@ export class UIManager {
         this.audio.playObjectiveComplete();
         this.saveCurrentRun();
       }),
+      events.on("debris:salvaged", () => {
+        this.audio.playUiClick();
+      }),
       events.on("ship:collision", () => {
         this.audio.playCollision();
       })
