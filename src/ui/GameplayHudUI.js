@@ -21,6 +21,7 @@ export class GameplayHudUI {
     this.pauseBtn = doc?.getElementById("btn-hud-pause") ?? null;
     this.soundBtn = doc?.getElementById("btn-hud-sound") ?? null;
     this.hangarBtn = doc?.getElementById("btn-hud-hangar") ?? null;
+    this.inventoryBtn = doc?.getElementById("btn-hud-inventory") ?? null;
     this.missionsBtn = doc?.getElementById("btn-hud-missions") ?? null;
     this.foldBtn = doc?.getElementById("btn-hud-fold") ?? null;
     this.repairBtn = doc?.getElementById("btn-hud-repair") ?? null;
@@ -75,6 +76,7 @@ export class GameplayHudUI {
     this._bindEvent(this.pauseBtn, "click", () => this.callbacks.onPause?.());
     this._bindEvent(this.soundBtn, "click", () => this.callbacks.onToggleSound?.());
     this._bindEvent(this.hangarBtn, "click", () => this.callbacks.onOpenHangar?.());
+    this._bindEvent(this.inventoryBtn, "click", () => this.callbacks.onOpenInventory?.());
     this._bindEvent(this.missionsBtn, "click", () => this.callbacks.onOpenMissions?.());
     this._bindEvent(this.foldBtn, "click", () => this.callbacks.onToggleFold?.());
     this._bindEvent(this.repairBtn, "click", () => this.callbacks.onFieldRepair?.());

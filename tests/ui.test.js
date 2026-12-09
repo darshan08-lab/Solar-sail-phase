@@ -71,6 +71,7 @@ function createMockDomEnv() {
     "btn-hud-pause",
     "btn-hud-sound",
     "btn-hud-hangar",
+    "btn-hud-inventory",
     "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
@@ -164,6 +165,27 @@ function createMockDomEnv() {
     "btn-close-missions",
     "missions-list",
     "missions-completed-summary",
+    "inventory-modal",
+    "btn-close-inventory",
+    "prog-rank",
+    "prog-xp",
+    "prog-xp-bar",
+    "prog-stats-summary",
+    "inv-solar-energy",
+    "inv-metal",
+    "inv-research",
+    "inv-repair-mat",
+    "inv-nav-comp",
+    "btn-resource-repair",
+    "btn-craft-repair-kit",
+    "btn-resource-sail-upgrade",
+    "resource-sail-level",
+    "btn-ship-upgrade-hull",
+    "btn-ship-upgrade-capacitor",
+    "btn-ship-upgrade-thruster",
+    "ship-hull-level",
+    "ship-capacitor-level",
+    "ship-thruster-level",
   ];
 
   const elements = new Map();
@@ -214,6 +236,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-hud-pause",
     "btn-hud-sound",
     "btn-hud-hangar",
+    "btn-hud-inventory",
     "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
@@ -304,6 +327,27 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-close-missions",
     "missions-list",
     "missions-completed-summary",
+    "inventory-modal",
+    "btn-close-inventory",
+    "prog-rank",
+    "prog-xp",
+    "prog-xp-bar",
+    "prog-stats-summary",
+    "inv-solar-energy",
+    "inv-metal",
+    "inv-research",
+    "inv-repair-mat",
+    "inv-nav-comp",
+    "btn-resource-repair",
+    "btn-craft-repair-kit",
+    "btn-resource-sail-upgrade",
+    "resource-sail-level",
+    "btn-ship-upgrade-hull",
+    "btn-ship-upgrade-capacitor",
+    "btn-ship-upgrade-thruster",
+    "ship-hull-level",
+    "ship-capacitor-level",
+    "ship-thruster-level",
   ];
 
   for (const id of requiredIds) {
@@ -467,6 +511,18 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.equal(elements.get("missions-completed-summary").textContent, "0 / 6 Completed");
   elements.get("btn-close-missions").dispatch("click");
   assert.equal(elements.get("missions-modal").hidden, true);
+  assert.equal(game.isPaused, false);
+
+  // Open Resources & Progression modal, upgrade Reinforced Hull Plating, and close.
+  elements.get("btn-hud-inventory").dispatch("click");
+  assert.equal(elements.get("inventory-modal").hidden, false);
+  assert.equal(game.isPaused, true);
+  assert.equal(elements.get("inv-metal").textContent, "12");
+  elements.get("btn-ship-upgrade-hull").dispatch("click");
+  assert.equal(gameplayScene.ship.progression.shipUpgrades.hullLevel, 2);
+  assert.equal(gameplayScene.ship.maxHull, 125);
+  elements.get("btn-close-inventory").dispatch("click");
+  assert.equal(elements.get("inventory-modal").hidden, true);
   assert.equal(game.isPaused, false);
 
   // Pause via HUD Pause button.

@@ -10,7 +10,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 80,
     rewardEnergy: 25,
     rewardRepair: 0,
-    rewardSummary: "+80 Cr · +25% Energy",
+    rewardXp: 80,
+    rewardResources: { researchData: 4, navigationComponents: 2 },
+    rewardSummary: "+80 Cr · +4 Research · +2 Nav",
   },
   {
     id: "wind_zones",
@@ -21,7 +23,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 90,
     rewardEnergy: 15,
     rewardRepair: 15,
-    rewardSummary: "+90 Cr · +15 Sail Repair",
+    rewardXp: 95,
+    rewardResources: { navigationComponents: 4, repairMaterials: 3 },
+    rewardSummary: "+90 Cr · +4 Nav · +3 Repair Mat",
   },
   {
     id: "research_data",
@@ -32,7 +36,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 100,
     rewardEnergy: 25,
     rewardRepair: 0,
-    rewardSummary: "+100 Cr · +25% Energy",
+    rewardXp: 110,
+    rewardResources: { researchData: 6, metalFragments: 6 },
+    rewardSummary: "+100 Cr · +6 Research · +6 Metal",
   },
   {
     id: "avoid_asteroids",
@@ -43,7 +49,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 110,
     rewardEnergy: 15,
     rewardRepair: 20,
-    rewardSummary: "+110 Cr · +20 Hull & Sail",
+    rewardXp: 120,
+    rewardResources: { metalFragments: 10, repairMaterials: 4 },
+    rewardSummary: "+110 Cr · +10 Metal · +4 Repair Mat",
   },
   {
     id: "checkpoints",
@@ -54,7 +62,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 120,
     rewardEnergy: 25,
     rewardRepair: 0,
-    rewardSummary: "+120 Cr · +25% Energy",
+    rewardXp: 130,
+    rewardResources: { navigationComponents: 6, researchData: 3 },
+    rewardSummary: "+120 Cr · +6 Nav · +3 Research",
   },
   {
     id: "space_station",
@@ -65,7 +75,9 @@ export const MISSION_DEFINITIONS = Object.freeze([
     rewardCredits: 160,
     rewardEnergy: 50,
     rewardRepair: 100,
-    rewardSummary: "+160 Cr · Full Hull & Sail Repair",
+    rewardXp: 180,
+    rewardResources: { metalFragments: 12, researchData: 6, repairMaterials: 5, navigationComponents: 5 },
+    rewardSummary: "+160 Cr · Resource Cache · Full Repair",
   },
 ]);
 
@@ -608,6 +620,10 @@ export class MissionSystem {
   _grantRewards(mission, ship) {
     ship.sail.addCredits(mission.rewardCredits);
     this.totalRewardsEarned += mission.rewardCredits;
+    if (ship.progression) {
+      ship.progression.addResources(mission.rewardResources, mission.rewardXp ?? 60);
+      ship.progression.stats.missionsCompleted += 1;
+    }
     if (mission.rewardEnergy > 0) {
       ship.energy = clamp(ship.energy + mission.rewardEnergy, 0, 100);
     }

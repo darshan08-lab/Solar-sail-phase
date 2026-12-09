@@ -4,6 +4,7 @@ import { PauseMenuUI } from "./PauseMenuUI.js";
 import { ModalManager } from "./ModalManager.js";
 import { SailManagerUI } from "./SailManagerUI.js";
 import { MissionsModalUI } from "./MissionsModalUI.js";
+import { ProgressionModalUI } from "./ProgressionModalUI.js";
 
 /**
  * Top-level UI router coordinating Main Menu, Gameplay HUD, Pause Screen, and Modals.
@@ -47,6 +48,7 @@ export class UIManager {
       onPause: () => this.pauseGame(),
       onToggleSound: () => this.toggleSound(),
       onOpenHangar: () => this.openSailHangar(),
+      onOpenInventory: () => this.openInventoryModal(),
       onOpenMissions: () => this.openMissionsModal(),
       onToggleFold: () => {
         this.gameplayScene.toggleSailDeployment();
@@ -103,6 +105,17 @@ export class UIManager {
       onClose: () => this.closeMissionsModal(),
     });
 
+    this.inventoryModal = new ProgressionModalUI({
+      doc: this.doc,
+      gameplayScene: this.gameplayScene,
+      onClose: () => this.closeInventoryModal(),
+      onChanged: () => {
+        this.audio.playUiClick();
+        this.gameplayScene._emitHudState();
+        this.saveCurrentRun();
+      },
+    });
+
     this.modals = new ModalManager({
       doc: this.doc,
       initialSettings: this.settings,
@@ -123,6 +136,10 @@ export class UIManager {
         return;
       }
       if (event.code === "Escape") {
+        if (this.inventoryModal.isOpen()) {
+          this.inventoryModal.close();
+          return;
+        }
         if (this.missionsModal.isOpen()) {
           this.missionsModal.close();
           return;
@@ -141,7 +158,12 @@ export class UIManager {
           this.resumeGame();
         }
       } else if (event.code === "KeyP") {
-        if (this.modals.isOpen() || this.sailHangar.isOpen() || this.missionsModal.isOpen()) {
+        if (
+          this.modals.isOpen() ||
+          this.sailHangar.isOpen() ||
+          this.missionsModal.isOpen() ||
+          this.inventoryModal.isOpen()
+        ) {
           return;
         }
         if (this.mode === "playing") {
@@ -149,15 +171,33 @@ export class UIManager {
         } else if (this.mode === "paused") {
           this.resumeGame();
         }
-      } else if (event.code === "KeyF" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
+      } else if (
+        event.code === "KeyF" &&
+        this.mode === "playing" &&
+        !this.sailHangar.isOpen() &&
+        !this.missionsModal.isOpen() &&
+        !this.inventoryModal.isOpen()
+      ) {
         this.gameplayScene.toggleSailDeployment();
         this.audio.playUiClick();
-      } else if (event.code === "KeyR" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
+      } else if (
+        event.code === "KeyR" &&
+        this.mode === "playing" &&
+        !this.sailHangar.isOpen() &&
+        !this.missionsModal.isOpen() &&
+        !this.inventoryModal.isOpen()
+      ) {
         const res = this.gameplayScene.repairSailField();
         if (res.repaired > 0 || res.hullRepaired > 0) {
           this.audio.playObjectiveComplete();
         }
-      } else if (event.code === "KeyT" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
+      } else if (
+        event.code === "KeyT" &&
+        this.mode === "playing" &&
+        !this.sailHangar.isOpen() &&
+        !this.missionsModal.isOpen() &&
+        !this.inventoryModal.isOpen()
+      ) {
         const res = this.gameplayScene.useRepairKit();
         if (res.success) {
           this.audio.playObjectiveComplete();
@@ -175,6 +215,12 @@ export class UIManager {
         } else if (this.mode === "playing" || this.mode === "paused") {
           this.openMissionsModal();
         }
+      } else if (event.code === "KeyI") {
+        if (this.inventoryModal.isOpen()) {
+          this.inventoryModal.close();
+        } else if (this.mode === "playing" || this.mode === "paused") {
+          this.openInventoryModal();
+        }
       }
     };
   }
@@ -189,9 +235,11 @@ export class UIManager {
     this.modals.init();
     this.sailHangar.init();
     this.missionsModal.init();
+    this.inventoryModal.init();
     this.modals.close(false);
     this.sailHangar.close(false);
     this.missionsModal.close(false);
+    this.inventoryModal.close(false);
 
     this.applySettings(this.settings);
     this.refreshSavedRunState();
@@ -382,6 +430,8 @@ export class UIManager {
     this.audio.playUiClick();
     this.modals.close(false);
     this.sailHangar.close(false);
+    this.missionsModal.close(false);
+    this.inventoryModal.close(false);
     this._hangarReturnMode = this.mode;
     if (this.mode === "playing") {
       this.game.pause();
@@ -397,6 +447,37 @@ export class UIManager {
   closeMissionsModal() {
     this.audio.playUiClick();
     this.missionsModal.close(false);
+    if (this._hangarReturnMode === "playing") {
+      this.game.resume();
+    } else if (this._hangarReturnMode === "paused") {
+      this.pauseMenu.setVisible(true);
+    }
+    this._hangarReturnMode = null;
+  }
+
+  /**
+   * Open the Resources & Progression modal, pausing active flight.
+   */
+  openInventoryModal() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.sailHangar.close(false);
+    this.missionsModal.close(false);
+    this._hangarReturnMode = this.mode;
+    if (this.mode === "playing") {
+      this.game.pause();
+    } else if (this.mode === "paused") {
+      this.pauseMenu.setVisible(false);
+    }
+    this.inventoryModal.open();
+  }
+
+  /**
+   * Close the Resources & Progression modal and restore previous state.
+   */
+  closeInventoryModal() {
+    this.audio.playUiClick();
+    this.inventoryModal.close(false);
     if (this._hangarReturnMode === "playing") {
       this.game.resume();
     } else if (this._hangarReturnMode === "paused") {
@@ -497,6 +578,7 @@ export class UIManager {
     this.modals.destroy();
     this.sailHangar.destroy();
     this.missionsModal.destroy();
+    this.inventoryModal.destroy();
   }
 
   _setMode(mode) {

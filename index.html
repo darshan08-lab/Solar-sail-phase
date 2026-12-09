@@ -208,6 +208,14 @@
               <span>Sail</span>
             </button>
             <button
+              id="btn-hud-inventory"
+              class="icon-pill-btn"
+              type="button"
+              title="Resources & Ship Progression (I)"
+            >
+              <span>Cargo</span>
+            </button>
+            <button
               id="btn-hud-sound"
               class="icon-pill-btn"
               type="button"
@@ -414,6 +422,126 @@
             <button id="btn-main-menu" class="menu-btn menu-btn-ghost" type="button">
               Save &amp; Main Menu
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESOURCES & PROGRESSION MODAL -->
+      <section
+        id="inventory-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inventory-title"
+        hidden
+      >
+        <div class="modal-card hangar-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">EXPEDITION PROGRESSION &amp; CARGO</span>
+              <h2 id="inventory-title" class="modal-title">Resources &amp; Ship Upgrades</h2>
+            </div>
+            <div class="hangar-header-right">
+              <span id="prog-rank" class="credits-badge">Solar Cadet</span>
+              <button
+                id="btn-close-inventory"
+                class="close-btn"
+                type="button"
+                aria-label="Close Resources"
+              >
+                ✕
+              </button>
+            </div>
+          </header>
+
+          <div class="modal-body hangar-body">
+            <div class="hangar-status-card">
+              <div class="hangar-durability-row">
+                <span>Pilot Progression <strong id="prog-xp">0 / 150 XP</strong></span>
+                <div class="progress-track">
+                  <div id="prog-xp-bar" class="progress-fill progress-cyan"></div>
+                </div>
+              </div>
+              <small id="prog-stats-summary" class="prog-stats-line">
+                Missions: 0 · Beacons: 0 · Salvage: 0 · Upgrades: 0
+              </small>
+            </div>
+
+            <div class="hangar-section">
+              <h3 class="hangar-section-title">Resource Inventory</h3>
+              <div class="resource-grid">
+                <div class="resource-chip">
+                  <span>Solar Energy</span>
+                  <strong id="inv-solar-energy">85%</strong>
+                </div>
+                <div class="resource-chip">
+                  <span>Metal Fragments</span>
+                  <strong id="inv-metal">12</strong>
+                </div>
+                <div class="resource-chip">
+                  <span>Research Data</span>
+                  <strong id="inv-research">4</strong>
+                </div>
+                <div class="resource-chip">
+                  <span>Repair Materials</span>
+                  <strong id="inv-repair-mat">4</strong>
+                </div>
+                <div class="resource-chip">
+                  <span>Nav Components</span>
+                  <strong id="inv-nav-comp">4</strong>
+                </div>
+              </div>
+              <div class="hangar-status-actions">
+                <button id="btn-resource-repair" class="hud-action-chip" type="button">
+                  Patch Ship &amp; Sail (3 Repair Mat)
+                </button>
+                <button id="btn-craft-repair-kit" class="hud-action-chip" type="button">
+                  Craft Repair Kit (4M + 3R)
+                </button>
+              </div>
+            </div>
+
+            <div class="hangar-section">
+              <h3 class="hangar-section-title">Ship Improvements &amp; Sail Resources</h3>
+              <div class="hangar-grid">
+                <div class="hangar-item">
+                  <div>
+                    <strong>Reinforced Hull Plating <em id="ship-hull-level">Lv 1/4</em></strong>
+                    <small>+25 Max Ship Health per level (Metal Fragments)</small>
+                  </div>
+                  <button id="btn-ship-upgrade-hull" class="hud-action-chip" type="button">
+                    Upgrade (10 Metal)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Ion Capacitor Core <em id="ship-capacitor-level">Lv 1/4</em></strong>
+                    <small>+16% Energy Recharge &amp; -12% Boost Drain (Research)</small>
+                  </div>
+                  <button id="btn-ship-upgrade-capacitor" class="hud-action-chip" type="button">
+                    Upgrade (5 Research)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Gyroscopic Thrusters <em id="ship-thruster-level">Lv 1/4</em></strong>
+                    <small>+14% Turn Rate &amp; +8% Top Speed (Nav Components)</small>
+                  </div>
+                  <button id="btn-ship-upgrade-thruster" class="hud-action-chip" type="button">
+                    Upgrade (5 Nav)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Sail Efficiency Retrofit <em id="resource-sail-level">Lv 1/4</em></strong>
+                    <small>+12% Solar Wind Efficiency using Space Resources</small>
+                  </div>
+                  <button id="btn-resource-sail-upgrade" class="hud-action-chip" type="button">
+                    Upgrade (6M 3R 2N)
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

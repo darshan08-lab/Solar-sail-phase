@@ -2,6 +2,7 @@ import { clamp, lerp } from "../utils/math.js";
 import { computeSolarSailForce } from "../physics/SolarSailPhysics.js";
 import { SailSystem } from "../sail/SailSystem.js";
 import { DamageSystem } from "../ship/DamageSystem.js";
+import { ProgressionSystem } from "../progression/ProgressionSystem.js";
 
 /**
  * Normalize an angle in radians into [-PI, PI].
@@ -32,10 +33,13 @@ export class Spaceship {
    * @param {number} [options.collisionRadius=26]
    * @param {SailSystem} [options.sailSystem]
    * @param {DamageSystem} [options.damageSystem]
+   * @param {ProgressionSystem} [options.progressionSystem]
    */
   constructor(options = {}) {
     this.sail = options.sailSystem ?? new SailSystem(options.sailOptions);
     this.damage = options.damageSystem ?? new DamageSystem(options.damageOptions);
+    this.progression =
+      options.progressionSystem ?? new ProgressionSystem(options.progressionOptions);
 
     this.x = options.x ?? 0;
     this.y = options.y ?? 0;
@@ -52,7 +56,9 @@ export class Spaceship {
     this.bankTilt = 0;
 
     this.energy = options.energy ?? 85;
-    this.maxHull = options.maxHull ?? 100;
+    this.baseMaxHull = options.maxHull ?? 100;
+    this.maxHull =
+      this.baseMaxHull + this.progression.getShipModifiers().maxHullBonus;
     this.hull = clamp(options.hull ?? this.maxHull, 0, this.maxHull);
     this.recoveryCount = 0;
     this.collisionRadius = options.collisionRadius ?? 26;
@@ -96,6 +102,7 @@ export class Spaceship {
   reset() {
     this.sail.reset();
     this.damage.reset();
+    this.progression.reset();
     this.x = 0;
     this.y = 0;
     this.vx = 12;
@@ -108,6 +115,7 @@ export class Spaceship {
     this.sailDeployment = 1;
     this.bankTilt = 0;
     this.energy = 85;
+    this.maxHull = this.baseMaxHull;
     this.hull = this.maxHull;
     this.recoveryCount = 0;
     this.isBoosting = false;
@@ -286,6 +294,8 @@ export class Spaceship {
     this.recoveryFlashTimer = Math.max(0, this.recoveryFlashTimer - dt);
 
     const profile = this.sail.getPhysicsProfile();
+    const shipMods = this.progression.getShipModifiers();
+    this.maxHull = this.baseMaxHull + shipMods.maxHullBonus;
     const perf = this.damage.getPerformanceModifiers(
       this.hull,
       this.maxHull,
@@ -299,8 +309,9 @@ export class Spaceship {
     const boostRequested = Boolean(controls?.boost);
     const brakeRequested = Boolean(controls?.brake);
 
-    // Spacecraft rotational torque scales with Sail Responsiveness and thruster health.
-    const angularAccel = 5.4 * profile.turnMultiplier * perf.turnMult;
+    // Spacecraft rotational torque scales with Sail Responsiveness, Ship Thrusters, and thruster health.
+    const angularAccel =
+      5.4 * profile.turnMultiplier * shipMods.turnMult * perf.turnMult;
     const angularDamping = 4.2;
     this.angularVelocity += turn * angularAccel * dt;
     this.angularVelocity *= Math.exp(-angularDamping * dt);
@@ -375,17 +386,19 @@ export class Spaceship {
     }
 
     if (this.isBoosting) {
-      this.energy = clamp(this.energy - 20 * dt, 0, 100);
+      this.energy = clamp(this.energy - 20 * shipMods.boostCostMult * dt, 0, 100);
       if (force.efficiency > 0.1) {
         this._spawnPhotonSpark(force.pushNormalX, force.pushNormalY);
       }
     } else {
       const recharge = this.sail.isDeployed
         ? (2.8 + force.cosAlpha * 6.4 * Math.min(1.3, profile.efficiencyMultiplier)) *
+          shipMods.rechargeMult *
           perf.rechargeMult
-        : 0.9 * perf.rechargeMult;
+        : 0.9 * shipMods.rechargeMult * perf.rechargeMult;
       this.energy = clamp(this.energy + recharge * dt, 0, 100);
     }
+    this.progression.syncSolarEnergy(this.energy);
 
     const targetBillow = this.sail.isDeployed
       ? clamp(
@@ -405,7 +418,8 @@ export class Spaceship {
     this.vx *= dragFactor;
     this.vy *= dragFactor;
 
-    const effectiveMaxSpeed = this.maxSpeed * perf.maxSpeedMult;
+    const effectiveMaxSpeed =
+      this.maxSpeed * shipMods.maxSpeedMult * perf.maxSpeedMult;
     const speed = this.getSpeed();
     if (speed > effectiveMaxSpeed) {
       const ratio = effectiveMaxSpeed / speed;

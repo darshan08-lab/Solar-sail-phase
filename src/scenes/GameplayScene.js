@@ -249,6 +249,17 @@ export class GameplayScene {
     } else {
       this.repairStations.reset();
     }
+    if (snapshot.progression) {
+      this.ship.progression.loadSnapshot(snapshot.progression);
+      this.ship.maxHull =
+        this.ship.baseMaxHull +
+        this.ship.progression.getShipModifiers().maxHullBonus;
+      this.ship.hull = clamp(
+        Number(snapshot.hull ?? this.ship.maxHull),
+        1,
+        this.ship.maxHull
+      );
+    }
     this._dockedRepairStation = null;
     this.beacons.reset(
       this.ship.x,
@@ -308,6 +319,7 @@ export class GameplayScene {
       sail: this.ship.sail.toSnapshot(),
       damage: this.ship.damage.toSnapshot(),
       repairStations: this.repairStations.toSnapshot(),
+      progression: this.ship.progression.toSnapshot(),
       missions: this.missions.toSnapshot(),
     };
   }
@@ -451,6 +463,14 @@ export class GameplayScene {
     if (envInteraction.salvagedDebris > 0) {
       this.debrisSalvaged += envInteraction.salvagedDebris;
       this.ship.sail.addCredits(envInteraction.salvagedDebris * 25);
+      this.ship.progression.addResources(
+        {
+          metalFragments: envInteraction.salvagedMetal || 4,
+          repairMaterials: 1,
+        },
+        18
+      );
+      this.ship.progression.stats.debrisSalvaged += envInteraction.salvagedDebris;
       this.context?.events?.emit("debris:salvaged", {
         debrisSalvaged: this.debrisSalvaged,
       });
@@ -480,6 +500,8 @@ export class GameplayScene {
     if (passageResult.passageCleared) {
       this.passagesCleared += 1;
       this.ship.sail.addCredits(30);
+      this.ship.progression.addResources({ navigationComponents: 2 }, 25);
+      this.ship.progression.stats.passagesCleared += 1;
       this.context?.events?.emit("passage:cleared", {
         passage: passageResult.passageCleared,
         passagesCleared: this.passagesCleared,
@@ -488,6 +510,8 @@ export class GameplayScene {
     if (challengeRes.restrictedCleared) {
       this.passagesCleared += 1;
       this.ship.sail.addCredits(45);
+      this.ship.progression.addResources({ navigationComponents: 3 }, 35);
+      this.ship.progression.stats.passagesCleared += 1;
       this.context?.events?.emit("passage:cleared", {
         passage: challengeRes.restrictedCleared,
         passagesCleared: this.passagesCleared,
@@ -531,6 +555,10 @@ export class GameplayScene {
       ? repairUpdate.dockedStation.name
       : null;
     if (repairUpdate.collectedCrates > 0) {
+      this.ship.progression.addResources(
+        { repairMaterials: repairUpdate.collectedCrates * 3 },
+        20
+      );
       this.context?.events?.emit("resource:collected", {
         repairKits: this.ship.damage.repairKits,
       });
@@ -551,6 +579,8 @@ export class GameplayScene {
     const beaconResult = this.beacons.update(dt, this.ship, this.solarWind.angle);
     if (beaconResult.collected) {
       this.ship.sail.addCredits(15);
+      this.ship.progression.addResources({ navigationComponents: 2 }, 20);
+      this.ship.progression.stats.beaconsReached += 1;
       this.context?.events?.emit("beacon:collected", {
         beaconsCollected: this.beacons.beaconsCollected,
       });
@@ -559,6 +589,10 @@ export class GameplayScene {
     const navResult = this.navigator.update(dt, this.ship);
     if (navResult.reached) {
       this.ship.sail.addCredits(65);
+      this.ship.progression.addResources(
+        { navigationComponents: 4, researchData: 2 },
+        50
+      );
       this.context?.events?.emit("destination:reached", {
         destination: navResult.destination,
         destinationsReached: this.navigator.destinationsReached,
@@ -587,11 +621,14 @@ export class GameplayScene {
     this._missionProgressLabel = missionRes.progressLabel;
 
     if (missionRes.dataCollected) {
+      this.ship.progression.addResources({ researchData: 3 }, 25);
+      this.ship.progression.stats.probesScanned += 1;
       this.context?.events?.emit("mission:data_collected", {
         count: this.missions.dataCollectedCount,
       });
     }
     if (missionRes.checkpointPassed) {
+      this.ship.progression.addResources({ navigationComponents: 2 }, 20);
       this.context?.events?.emit("mission:checkpoint_passed", {
         count: this.missions.checkpointsPassed,
       });
@@ -831,6 +868,9 @@ export class GameplayScene {
       dockedRepairStation: this._dockedRepairStation,
       systemFailures: this.ship.activeFailures.map((f) => f.label),
       sensorsOffline: this.ship.sensorsOffline,
+      pilotRank: this.ship.progression.getRankProgress().rankName,
+      pilotXp: this.ship.progression.xp,
+      inventory: { ...this.ship.progression.inventory },
     });
   }
 

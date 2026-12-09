@@ -180,6 +180,7 @@ export class SpaceEnvironment {
   checkInteractions(ship, dt = 0) {
     let collidedBody = null;
     let salvagedDebris = 0;
+    let salvagedMetal = 0;
     let debrisBumped = false;
     let planetaryHazard = null;
 
@@ -229,6 +230,11 @@ export class SpaceEnvironment {
         item.collected = true;
         ship.energy = clamp(ship.energy + 18, 0, 100);
         salvagedDebris += 1;
+        salvagedMetal += 4;
+      } else if (item.kind === "alloy") {
+        item.collected = true;
+        salvagedDebris += 1;
+        salvagedMetal += 7;
       } else {
         const nx = dist > 0.0001 ? dx / dist : 1;
         const ny = dist > 0.0001 ? dy / dist : 0;
@@ -239,7 +245,13 @@ export class SpaceEnvironment {
       }
     }
 
-    return { collidedBody, salvagedDebris, debrisBumped, planetaryHazard };
+    return {
+      collidedBody,
+      salvagedDebris,
+      salvagedMetal,
+      debrisBumped,
+      planetaryHazard,
+    };
   }
 
   /**
@@ -678,6 +690,23 @@ export class SpaceEnvironment {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      } else if (item.kind === "alloy") {
+        ctx.fillStyle = "rgba(255, 212, 121, 0.2)";
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius * 1.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#c4d6eb";
+        ctx.strokeStyle = "#ffd479";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-8, -6);
+        ctx.lineTo(8, -8);
+        ctx.lineTo(10, 6);
+        ctx.lineTo(-6, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       } else {
         ctx.fillStyle = "#6e7d96";
         ctx.strokeStyle = "#b4c6e0";
@@ -1036,8 +1065,8 @@ export class SpaceEnvironment {
         vy: lerp(-8, 8, rng()),
         rotation: rng() * Math.PI * 2,
         spin: lerp(-0.6, 0.6, rng()),
-        radius: i % 3 === 0 ? 14 : 16,
-        kind: i % 3 === 0 ? "pod" : "scrap",
+        radius: i % 3 === 0 ? 14 : i % 4 === 1 ? 15 : 16,
+        kind: i % 3 === 0 ? "pod" : i % 4 === 1 ? "alloy" : "scrap",
         collected: false,
       });
     }

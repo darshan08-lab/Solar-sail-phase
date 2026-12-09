@@ -868,6 +868,37 @@ body {
   color: var(--accent-cyan);
 }
 
+.prog-stats-line {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.45rem;
+}
+
+.resource-chip {
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(6, 12, 28, 0.62);
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  display: grid;
+  gap: 0.16rem;
+}
+
+.resource-chip span {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.resource-chip strong {
+  font-size: 0.96rem;
+  color: var(--accent-solar);
+  font-variant-numeric: tabular-nums;
+}
+
 .boundary-alert {
   align-self: center;
   padding: 0.4rem 0.9rem;
