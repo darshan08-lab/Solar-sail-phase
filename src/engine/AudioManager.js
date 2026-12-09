@@ -164,6 +164,13 @@ export class AudioManager {
   }
 
   /**
+   * Play a low resonant impact cue on obstacle collision.
+   */
+  playCollision() {
+    this._playTone({ freq: 150, endFreq: 58, duration: 0.22, gain: 0.24, type: "sawtooth" });
+  }
+
+  /**
    * Release audio context resources.
    */
   destroy() {

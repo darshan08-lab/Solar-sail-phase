@@ -282,9 +282,10 @@ test("GameplayScene updates sail angle, energy, distance, objectives, and emits 
   scene.setTouchBoost(true);
   const startDistance = scene.distanceTravelled;
   const startEnergy = scene.energy;
+  const startRotation = scene.ship.rotation;
 
   scene.update(0.2, { input: null });
-  assert.ok(scene.sailAngle > 10);
+  assert.ok(scene.ship.rotation > startRotation);
   assert.ok(scene.distanceTravelled > startDistance);
   assert.ok(scene.energy < startEnergy);
 

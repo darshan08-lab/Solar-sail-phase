@@ -121,8 +121,9 @@
         </div>
 
         <footer class="menu-footer">
-          <span>A / D or ← / → Trim Sail</span>
-          <span>Space / W Boost</span>
+          <span>A / D or ← / → Turn Ship</span>
+          <span>Mouse / Drag Rotate Sail</span>
+          <span>W / Space Boost · S Brake</span>
           <span>P / Esc Pause</span>
         </footer>
       </section>
@@ -239,15 +240,21 @@
             data-mode="auto"
             aria-label="Flight Touch Controls"
           >
-            <button id="btn-steer-left" class="touch-btn" type="button">
-              ◀ Sail -
-            </button>
-            <button id="btn-boost" class="touch-btn touch-btn-boost" type="button">
-              ⚡ Pulse Boost
-            </button>
-            <button id="btn-steer-right" class="touch-btn" type="button">
-              Sail + ▶
-            </button>
+            <div class="touch-drag-hint">Drag across space to rotate sail</div>
+            <div class="touch-btn-row">
+              <button id="btn-steer-left" class="touch-btn" type="button">
+                ◀ Turn
+              </button>
+              <button id="btn-brake" class="touch-btn" type="button">
+                Brake
+              </button>
+              <button id="btn-boost" class="touch-btn touch-btn-boost" type="button">
+                ⚡ Boost
+              </button>
+              <button id="btn-steer-right" class="touch-btn" type="button">
+                Turn ▶
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -351,10 +358,11 @@
             <article class="guide-card">
               <h3>3. Controls</h3>
               <ul class="controls-list">
-                <li><strong>Desktop:</strong> <code>A / D</code> or <code>← / →</code> to adjust sail angle</li>
-                <li><strong>Boost:</strong> <code>Space</code> or <code>W / ↑</code> for Pulse Boost</li>
+                <li><strong>Steer Ship:</strong> <code>A / D</code> or <code>← / →</code> (or mobile Turn buttons)</li>
+                <li><strong>Rotate Sail:</strong> Move/drag <code>Mouse</code>, scroll wheel, <code>Q / E</code>, or drag on touch</li>
+                <li><strong>Boost &amp; Brake:</strong> <code>W / ↑ / Space</code> to Boost, <code>S / ↓</code> to Brake</li>
+                <li><strong>Avoid Asteroids:</strong> Watch heading (cyan) and drift (green) vectors</li>
                 <li><strong>Pause:</strong> <code>P</code> or <code>Esc</code> to pause or resume</li>
-                <li><strong>Mobile:</strong> Use the on-screen Sail and Boost buttons</li>
               </ul>
             </article>
           </div>

@@ -38,6 +38,7 @@ export class GameplayHudUI {
     this.steerLeftBtn = doc?.getElementById("btn-steer-left") ?? null;
     this.steerRightBtn = doc?.getElementById("btn-steer-right") ?? null;
     this.boostBtn = doc?.getElementById("btn-boost") ?? null;
+    this.brakeBtn = doc?.getElementById("btn-brake") ?? null;
 
     this._cleanups = [];
   }
@@ -63,6 +64,11 @@ export class GameplayHudUI {
       this.boostBtn,
       () => this.callbacks.onTouchBoost?.(true),
       () => this.callbacks.onTouchBoost?.(false)
+    );
+    this._bindHoldButton(
+      this.brakeBtn,
+      () => this.callbacks.onTouchBrake?.(true),
+      () => this.callbacks.onTouchBrake?.(false)
     );
   }
 

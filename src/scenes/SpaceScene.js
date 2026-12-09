@@ -46,8 +46,9 @@ export class SpaceScene {
   update(dt, frameContext) {
     this.elapsedTime += dt;
     const input = frameContext?.input ?? null;
+    const cameraDelta = frameContext?.cameraDelta ?? null;
     this.galaxy.update(dt, input);
-    this.starfield.update(dt, input);
+    this.starfield.update(dt, input, cameraDelta);
     this.planets.update(dt, input);
   }
 

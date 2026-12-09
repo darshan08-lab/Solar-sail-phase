@@ -84,6 +84,7 @@ function createMockDomEnv() {
     "hud-objective-bar",
     "touch-controls",
     "btn-steer-left",
+    "btn-brake",
     "btn-steer-right",
     "btn-boost",
     "pause-screen",
@@ -174,6 +175,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-objective-bar",
     "touch-controls",
     "btn-steer-left",
+    "btn-brake",
     "btn-steer-right",
     "btn-boost",
     "pause-screen",
@@ -306,14 +308,20 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.ok(elements.get("hud-distance").textContent.includes("km"));
   assert.equal(elements.get("hud-objective-title").textContent, "Catch the Solar Wind");
 
-  // Touch flight controls steer and boost live gameplay state.
+  // Touch flight controls steer, boost, and brake live gameplay state.
+  const preTouchRot = gameplayScene.ship.rotation;
   elements.get("btn-steer-right").dispatch("pointerdown");
   elements.get("btn-boost").dispatch("pointerdown");
   gameplayScene.update(0.25, {});
-  assert.ok(gameplayScene.sailAngle > 10);
+  assert.ok(gameplayScene.ship.rotation > preTouchRot);
   assert.ok(gameplayScene.distanceTravelled > 0);
   elements.get("btn-steer-right").dispatch("pointerup");
   elements.get("btn-boost").dispatch("pointerup");
+
+  elements.get("btn-brake").dispatch("pointerdown");
+  gameplayScene.update(0.05, {});
+  assert.equal(gameplayScene.ship.isBraking, true);
+  elements.get("btn-brake").dispatch("pointerup");
 
   // Pause via HUD Pause button.
   elements.get("btn-hud-pause").dispatch("click");

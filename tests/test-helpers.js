@@ -69,6 +69,9 @@ export function createMockContext() {
     scale(...args) {
       calls.push(["scale", ...args]);
     },
+    setLineDash(...args) {
+      calls.push(["setLineDash", ...args]);
+    },
     createLinearGradient() {
       return createMockGradient();
     },

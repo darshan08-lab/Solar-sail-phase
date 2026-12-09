@@ -1,11 +1,11 @@
 import { clamp } from "../utils/math.js";
 
 /**
- * Reusable keyboard and pointer input state tracker.
+ * Reusable keyboard, mouse, and touch-drag input state tracker.
  */
 export class InputManager {
   /**
-   * @param {HTMLElement | Window} [target]
+   * @param {HTMLElement | Window | null} [target]
    */
   constructor(target = typeof window !== "undefined" ? window : null) {
     this.target = target;
@@ -20,7 +20,13 @@ export class InputManager {
       normalizedY: 0,
       isDown: false,
       active: false,
+      movedThisFrame: false,
+      dragDeltaX: 0,
+      dragDeltaY: 0,
+      pointerType: "mouse",
     };
+
+    this.wheelDelta = 0;
 
     this._onKeyDown = (event) => {
       const code = event.code || event.key;
@@ -37,18 +43,34 @@ export class InputManager {
     };
 
     this._onPointerMove = (event) => {
+      const prevX = this.pointer.x;
+      const prevY = this.pointer.y;
+      const wasActive = this.pointer.active;
+
       this._updatePointerCoords(event);
       this.pointer.active = true;
+      this.pointer.movedThisFrame = true;
+
+      if (this.pointer.isDown && wasActive) {
+        this.pointer.dragDeltaX += this.pointer.x - prevX;
+        this.pointer.dragDeltaY += this.pointer.y - prevY;
+      }
     };
 
     this._onPointerDown = (event) => {
       this._updatePointerCoords(event);
       this.pointer.isDown = true;
       this.pointer.active = true;
+      this.pointer.dragDeltaX = 0;
+      this.pointer.dragDeltaY = 0;
     };
 
     this._onPointerUp = () => {
       this.pointer.isDown = false;
+    };
+
+    this._onWheel = (event) => {
+      this.wheelDelta += Number(event.deltaY || 0);
     };
 
     this._onBlur = () => {
@@ -56,11 +78,14 @@ export class InputManager {
       this.keysPressed.clear();
       this.keysReleased.clear();
       this.pointer.isDown = false;
+      this.pointer.dragDeltaX = 0;
+      this.pointer.dragDeltaY = 0;
+      this.wheelDelta = 0;
     };
   }
 
   /**
-   * Attach DOM event listeners for keyboard and pointer tracking.
+   * Attach DOM event listeners for keyboard, pointer, and wheel tracking.
    */
   attach() {
     if (!this.target || typeof this.target.addEventListener !== "function") {
@@ -74,7 +99,9 @@ export class InputManager {
 
     this.target.addEventListener("pointermove", this._onPointerMove);
     this.target.addEventListener("pointerdown", this._onPointerDown);
+    this.target.addEventListener("wheel", this._onWheel, { passive: true });
     keyTarget.addEventListener("pointerup", this._onPointerUp);
+    keyTarget.addEventListener("pointercancel", this._onPointerUp);
   }
 
   /**
@@ -105,11 +132,15 @@ export class InputManager {
   }
 
   /**
-   * Clear single-frame edge-triggered key states at the end of a frame.
+   * Clear single-frame edge-triggered states and motion deltas at the end of a frame.
    */
   endFrame() {
     this.keysPressed.clear();
     this.keysReleased.clear();
+    this.pointer.movedThisFrame = false;
+    this.pointer.dragDeltaX = 0;
+    this.pointer.dragDeltaY = 0;
+    this.wheelDelta = 0;
   }
 
   /**
@@ -127,26 +158,43 @@ export class InputManager {
 
     this.target.removeEventListener("pointermove", this._onPointerMove);
     this.target.removeEventListener("pointerdown", this._onPointerDown);
+    this.target.removeEventListener("wheel", this._onWheel);
     keyTarget.removeEventListener("pointerup", this._onPointerUp);
+    keyTarget.removeEventListener("pointercancel", this._onPointerUp);
   }
 
   /**
-   * Update pixel and normalized [-1, 1] pointer coordinates relative to viewport.
+   * Update pixel and normalized [-1, 1] pointer coordinates relative to target/viewport.
    * @param {PointerEvent} event
    */
   _updatePointerCoords(event) {
-    const width =
+    let width =
       typeof window !== "undefined" && window.innerWidth
         ? window.innerWidth
         : 1;
-    const height =
+    let height =
       typeof window !== "undefined" && window.innerHeight
         ? window.innerHeight
         : 1;
+    let offsetX = event.clientX ?? 0;
+    let offsetY = event.clientY ?? 0;
 
-    this.pointer.x = event.clientX;
-    this.pointer.y = event.clientY;
-    this.pointer.normalizedX = clamp((event.clientX / width) * 2 - 1, -1, 1);
-    this.pointer.normalizedY = clamp((event.clientY / height) * 2 - 1, -1, 1);
+    if (this.target && typeof this.target.getBoundingClientRect === "function") {
+      const rect = this.target.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        width = rect.width;
+        height = rect.height;
+        offsetX -= rect.left;
+        offsetY -= rect.top;
+      }
+    }
+
+    this.pointer.x = offsetX;
+    this.pointer.y = offsetY;
+    this.pointer.normalizedX = clamp((offsetX / width) * 2 - 1, -1, 1);
+    this.pointer.normalizedY = clamp((offsetY / height) * 2 - 1, -1, 1);
+    if (event.pointerType) {
+      this.pointer.pointerType = event.pointerType;
+    }
   }
 }

@@ -45,11 +45,12 @@ export class Starfield {
   }
 
   /**
-   * Advance drift, twinkling phase, and smoothed pointer parallax.
+   * Advance drift, twinkling phase, and smoothed pointer/camera parallax.
    * @param {number} dt
    * @param {{ pointer?: { normalizedX: number, normalizedY: number, active: boolean } }} [input]
+   * @param {{ dx?: number, dy?: number }} [cameraDelta]
    */
-  update(dt, input) {
+  update(dt, input, cameraDelta = null) {
     this.time += dt;
 
     const targetX = input?.pointer?.active ? -input.pointer.normalizedX : 0;
@@ -58,10 +59,14 @@ export class Starfield {
     this.parallaxX = lerp(this.parallaxX, targetX, smoothing);
     this.parallaxY = lerp(this.parallaxY, targetY, smoothing);
 
+    const camDx = cameraDelta?.dx ?? 0;
+    const camDy = cameraDelta?.dy ?? 0;
+
     for (const layer of this.layers) {
+      const depthScale = layer.parallax / 14;
       for (const star of layer.stars) {
-        star.nx = wrap(star.nx + layer.speedX * dt, 1);
-        star.ny = wrap(star.ny + layer.speedY * dt, 1);
+        star.nx = wrap(star.nx + layer.speedX * dt - camDx * depthScale, 1);
+        star.ny = wrap(star.ny + layer.speedY * dt - camDy * depthScale, 1);
       }
     }
   }

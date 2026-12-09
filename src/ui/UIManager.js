@@ -51,6 +51,7 @@ export class UIManager {
           this.audio.playPulseBoost();
         }
       },
+      onTouchBrake: (active) => this.gameplayScene.setTouchBrake(active),
     });
 
     this.pauseMenu = new PauseMenuUI({
@@ -132,6 +133,9 @@ export class UIManager {
       events.on("objective:completed", () => {
         this.audio.playObjectiveComplete();
         this.saveCurrentRun();
+      }),
+      events.on("ship:collision", () => {
+        this.audio.playCollision();
       })
     );
   }
