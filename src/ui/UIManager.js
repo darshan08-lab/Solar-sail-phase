@@ -190,6 +190,13 @@ export class UIManager {
       events.on("debris:salvaged", () => {
         this.audio.playUiClick();
       }),
+      events.on("passage:cleared", () => {
+        this.audio.playObjectiveComplete();
+      }),
+      events.on("ship:recovered", () => {
+        this.audio.playPauseToggle(false);
+        this.saveCurrentRun();
+      }),
       events.on("ship:collision", () => {
         this.audio.playCollision();
       })

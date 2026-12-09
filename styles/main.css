@@ -691,6 +691,42 @@ body {
   background: linear-gradient(90deg, #e04f5f, var(--accent-danger));
 }
 
+.progress-cyan[data-low="true"] {
+  background: linear-gradient(90deg, #e04f5f, var(--accent-danger));
+}
+
+.dual-metric-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.dual-metric-row strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hazard-alert {
+  align-self: center;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(102, 24, 28, 0.84);
+  border: 1px solid rgba(255, 118, 98, 0.65);
+  color: #ffe0db;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  backdrop-filter: blur(8px);
+}
+
+.hazard-alert[data-kind="recovery"] {
+  background: rgba(16, 62, 88, 0.85);
+  border-color: rgba(92, 225, 255, 0.68);
+  color: #dff9ff;
+}
+
 .boundary-alert {
   align-self: center;
   padding: 0.4rem 0.9rem;

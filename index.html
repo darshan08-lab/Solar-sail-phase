@@ -272,10 +272,16 @@
             </div>
 
             <div class="gauge-card">
-              <span class="gauge-label">Capacitor Energy</span>
-              <strong id="hud-energy" class="gauge-value">85%</strong>
+              <span class="gauge-label">Capacitor &amp; Hull</span>
+              <div class="dual-metric-row">
+                <span>Eng <strong id="hud-energy">85%</strong></span>
+                <span>Hull <strong id="hud-hull">100%</strong></span>
+              </div>
               <div class="progress-track">
                 <div id="hud-energy-bar" class="progress-fill progress-emerald"></div>
+              </div>
+              <div class="progress-track">
+                <div id="hud-hull-bar" class="progress-fill progress-cyan"></div>
               </div>
             </div>
 
@@ -284,6 +290,10 @@
               <strong id="hud-distance" class="gauge-value">0 km</strong>
               <span id="hud-region" class="gauge-sub">Solis Tailstream</span>
             </div>
+          </div>
+
+          <div id="hud-hazard-alert" class="hazard-alert" hidden>
+            HAZARD DETECTED
           </div>
 
           <div id="hud-boundary-alert" class="boundary-alert" hidden>

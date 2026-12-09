@@ -4,6 +4,7 @@ import { Starfield } from "../world/Starfield.js";
 import { SpaceEnvironment } from "../world/SpaceEnvironment.js";
 import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
+import { SpaceHazards } from "../world/SpaceHazards.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 
 export const OBJECTIVES = [
@@ -23,6 +24,7 @@ export class GameplayScene {
     this.environment = new SpaceEnvironment();
     this.ship = new Spaceship();
     this.asteroids = new AsteroidField();
+    this.hazards = new SpaceHazards();
     this.beacons = new NavigationBeacons();
     this.navigator = new SolarWindNavigator();
 
@@ -45,7 +47,9 @@ export class GameplayScene {
     this.objectiveIndex = 0;
     this.collisionCount = 0;
     this.debrisSalvaged = 0;
+    this.passagesCleared = 0;
     this.nearBoundary = false;
+    this._recoveryBannerTimer = 0;
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -148,6 +152,7 @@ export class GameplayScene {
     this.solarWind.systemName = windSample.systemName;
 
     this.asteroids.reset(this.ship.x, this.ship.y);
+    this.hazards.reset();
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -160,7 +165,9 @@ export class GameplayScene {
     this.objectiveIndex = 0;
     this.collisionCount = 0;
     this.debrisSalvaged = 0;
+    this.passagesCleared = 0;
     this.nearBoundary = false;
+    this._recoveryBannerTimer = 0;
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
@@ -181,6 +188,7 @@ export class GameplayScene {
     this.ship.setSailAngle(Number(snapshot.sailAngle ?? 12));
     this.ship.visualSailAngle = this.ship.sailAngle;
     this.ship.energy = clamp(Number(snapshot.energy ?? 85), 0, 100);
+    this.ship.hull = clamp(Number(snapshot.hull ?? this.ship.maxHull), 1, this.ship.maxHull);
 
     const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
     this.solarWind.angle = Number(snapshot.solarWindAngle ?? windSample.angle);
@@ -203,9 +211,11 @@ export class GameplayScene {
     );
     this.collisionCount = Math.max(0, Number(snapshot.collisionCount ?? 0));
     this.debrisSalvaged = Math.max(0, Number(snapshot.debrisSalvaged ?? 0));
+    this.passagesCleared = Math.max(0, Number(snapshot.passagesCleared ?? 0));
 
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.asteroids.reset(this.ship.x, this.ship.y);
+    this.hazards.reset();
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -242,10 +252,12 @@ export class GameplayScene {
       solarWindAngle: Number(this.solarWind.angle.toFixed(4)),
       solarWindStrength: Number(this.solarWind.strength.toFixed(3)),
       energy: Number(this.ship.energy.toFixed(2)),
+      hull: Number(this.ship.hull.toFixed(1)),
       distanceTravelled: Number(this.distanceTravelled.toFixed(1)),
       objectiveIndex: this.objectiveIndex,
       collisionCount: this.collisionCount,
       debrisSalvaged: this.debrisSalvaged,
+      passagesCleared: this.passagesCleared,
       beaconsCollected: this.beacons.beaconsCollected,
       destinationIndex: this.navigator.destinationIndex,
       destinationsReached: this.navigator.destinationsReached,
@@ -329,7 +341,9 @@ export class GameplayScene {
     const input = frameContext?.input ?? null;
 
     this.environment.update(dt);
+    this.hazards.update(dt);
     this.starfield.update(dt, input);
+    this._recoveryBannerTimer = Math.max(0, this._recoveryBannerTimer - dt);
 
     if (!this._manualWindOverride) {
       const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
@@ -357,8 +371,8 @@ export class GameplayScene {
 
     this.ship.update(controls, dt, this.solarWind, this._reducedMotion);
 
-    // Space environment interactions (planets, stars, salvageable space debris).
-    const envInteraction = this.environment.checkInteractions(this.ship);
+    // Space environment interactions (planets, stars, dangerous planetary regions, debris).
+    const envInteraction = this.environment.checkInteractions(this.ship, dt);
     if (envInteraction.salvagedDebris > 0) {
       this.debrisSalvaged += envInteraction.salvagedDebris;
       this.ship.sail.addCredits(envInteraction.salvagedDebris * 25);
@@ -374,6 +388,32 @@ export class GameplayScene {
         obstacle: envInteraction.collidedBody,
       });
     }
+
+    // Space hazards (ion storms, plasma vortices) and narrow navigation passages.
+    const hazardEffect = this.hazards.applyHazardEffects(this.ship, dt);
+    const passageResult = this.hazards.checkPassageCollisions(this.ship);
+    if (passageResult.collided) {
+      this.collisionCount += 1;
+      this.camera.shake = this._reducedMotion ? 0 : 7;
+      this.context?.events?.emit("ship:collision", {
+        collisionCount: this.collisionCount,
+        obstacle: null,
+      });
+    }
+    if (passageResult.passageCleared) {
+      this.passagesCleared += 1;
+      this.ship.sail.addCredits(30);
+      this.context?.events?.emit("passage:cleared", {
+        passage: passageResult.passageCleared,
+        passagesCleared: this.passagesCleared,
+      });
+    }
+
+    this.ship.isInHazard = Boolean(
+      envInteraction.planetaryHazard || hazardEffect.inHazard
+    );
+    this.ship.activeHazardName =
+      envInteraction.planetaryHazard?.name ?? hazardEffect.hazardName ?? null;
 
     // Exploration boundary enforcement.
     const boundaryState = this.environment.enforceBoundary(this.ship, dt);
@@ -391,6 +431,17 @@ export class GameplayScene {
           obstacle: impact.obstacle,
         });
       }
+    }
+
+    // Spacecraft Emergency Recovery when hull integrity reaches critical zero.
+    if (this.ship.hull <= 0) {
+      this.ship.triggerEmergencyRecovery(0, 0);
+      this.asteroids.reset(this.ship.x, this.ship.y);
+      this.camera.shake = this._reducedMotion ? 0 : 10;
+      this._recoveryBannerTimer = 3.2;
+      this.context?.events?.emit("ship:recovered", {
+        recoveryCount: this.ship.recoveryCount,
+      });
     }
 
     // Navigation beacon capture & Target Destination progression.
@@ -482,6 +533,7 @@ export class GameplayScene {
     this.environment.renderBackdropLayers(ctx, renderCam, viewport);
     this.starfield.render(ctx, viewport, renderCam);
     this.environment.renderWorldLayers(ctx, renderCam, viewport);
+    this.hazards.render(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.beacons.render(ctx, renderCam, viewport, this._reducedMotion);
@@ -610,6 +662,10 @@ export class GameplayScene {
       sailIntegrityPct: Math.round(this.ship.sail.getIntegrityRatio() * 100),
       sailMaterialName: this.ship.sail.getMaterial().name,
       sailCredits: this.ship.sail.credits,
+      hullPct: Math.round((this.ship.hull / this.ship.maxHull) * 100),
+      activeHazard: this.ship.activeHazardName,
+      recoveryNotice: this._recoveryBannerTimer > 0,
+      passagesCleared: this.passagesCleared,
     });
   }
 

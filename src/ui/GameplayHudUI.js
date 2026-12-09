@@ -38,9 +38,12 @@ export class GameplayHudUI {
     this.sailEfficiencyEl = doc?.getElementById("hud-efficiency") ?? null;
     this.energyEl = doc?.getElementById("hud-energy") ?? null;
     this.energyBarEl = doc?.getElementById("hud-energy-bar") ?? null;
+    this.hullEl = doc?.getElementById("hud-hull") ?? null;
+    this.hullBarEl = doc?.getElementById("hud-hull-bar") ?? null;
     this.distanceEl = doc?.getElementById("hud-distance") ?? null;
     this.regionEl = doc?.getElementById("hud-region") ?? null;
     this.boundaryAlertEl = doc?.getElementById("hud-boundary-alert") ?? null;
+    this.hazardAlertEl = doc?.getElementById("hud-hazard-alert") ?? null;
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
@@ -227,7 +230,34 @@ export class GameplayHudUI {
         this.durabilityBarEl.dataset.low = String(pct < 35);
       }
       if (this.repairBtn) {
-        this.repairBtn.disabled = pct >= 100 || energy < 20;
+        this.repairBtn.disabled =
+          (pct >= 100 && Number(telemetry.hullPct ?? 100) >= 100) || energy < 20;
+      }
+    }
+
+    if (telemetry.hullPct != null) {
+      const hullPct = clamp(Number(telemetry.hullPct), 0, 100);
+      if (this.hullEl) {
+        this.hullEl.textContent = `${hullPct}%`;
+      }
+      if (this.hullBarEl) {
+        this.hullBarEl.style.width = `${hullPct}%`;
+        this.hullBarEl.dataset.low = String(hullPct < 35);
+      }
+    }
+
+    if (this.hazardAlertEl) {
+      if (telemetry.recoveryNotice) {
+        this.hazardAlertEl.textContent =
+          "EMERGENCY RECOVERY — HULL STABILIZED";
+        this.hazardAlertEl.dataset.kind = "recovery";
+        this.hazardAlertEl.hidden = false;
+      } else if (telemetry.activeHazard) {
+        this.hazardAlertEl.textContent = `HAZARD: ${telemetry.activeHazard.toUpperCase()}`;
+        this.hazardAlertEl.dataset.kind = "hazard";
+        this.hazardAlertEl.hidden = false;
+      } else {
+        this.hazardAlertEl.hidden = true;
       }
     }
 

@@ -167,20 +167,23 @@ export class SpaceEnvironment {
   }
 
   /**
-   * Check spacecraft interactions with stars, planets, and space debris.
+   * Check spacecraft interactions with stars, planets, dangerous planetary regions, and space debris.
    * @param {import("../entities/Spaceship.js").Spaceship} ship
+   * @param {number} [dt=0]
    * @returns {{
    *   collidedBody: object | null,
    *   salvagedDebris: number,
-   *   debrisBumped: boolean
+   *   debrisBumped: boolean,
+   *   planetaryHazard: { name: string, body: object } | null
    * }}
    */
-  checkInteractions(ship) {
+  checkInteractions(ship, dt = 0) {
     let collidedBody = null;
     let salvagedDebris = 0;
     let debrisBumped = false;
+    let planetaryHazard = null;
 
-    // 1. Stars & Planets: smooth atmospheric repulsion + collision bounce.
+    // 1. Stars, Planets & Dangerous Planetary Regions.
     for (const system of this.solarSystems) {
       const bodies = [system.star, ...system.planets];
       for (const body of bodies) {
@@ -195,6 +198,14 @@ export class SpaceEnvironment {
           const overlap = minDist - dist;
           if (ship.resolveCollision(body, nx, ny, overlap)) {
             collidedBody = body;
+          }
+        } else if (body.hazardRadius && dist < body.hazardRadius) {
+          const intensity = 1 - (dist - minDist) / Math.max(1, body.hazardRadius - minDist);
+          planetaryHazard = { name: body.hazardLabel, body };
+          if (dt > 0 && ship.invulnerableTimer <= 0) {
+            const dps = body.hazardDps * (0.35 + intensity * 0.65);
+            ship.applyHullDamage(dps * dt);
+            ship.sail.applyDamage(dps * 0.85 * dt);
           }
         }
       }
@@ -228,7 +239,7 @@ export class SpaceEnvironment {
       }
     }
 
-    return { collidedBody, salvagedDebris, debrisBumped };
+    return { collidedBody, salvagedDebris, debrisBumped, planetaryHazard };
   }
 
   /**
@@ -535,6 +546,16 @@ export class SpaceEnvironment {
         ctx.beginPath();
         ctx.arc(starX, starY, starR, 0, Math.PI * 2);
         ctx.fill();
+
+        if (system.star.hazardRadius) {
+          ctx.strokeStyle = "rgba(255, 148, 86, 0.3)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 8]);
+          ctx.beginPath();
+          ctx.arc(starX, starY, system.star.hazardRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
         ctx.restore();
       }
 
@@ -588,6 +609,16 @@ export class SpaceEnvironment {
 
     if (planet.hasRings) {
       this._drawRingArc(ctx, x, y, r * 1.95, r * 0.5, planet.ringTilt, 0, Math.PI);
+    }
+
+    if (planet.hazardRadius) {
+      ctx.strokeStyle = "rgba(255, 118, 94, 0.34)";
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 7]);
+      ctx.beginPath();
+      ctx.arc(x, y, planet.hazardRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
     ctx.restore();
   }
@@ -760,6 +791,9 @@ export class SpaceEnvironment {
           x: 640,
           y: -420,
           radius: 58,
+          hazardRadius: 158,
+          hazardLabel: "Solis Corona Heat",
+          hazardDps: 6.5,
           windBoost: 0.72,
           coreColor: "#ffe08c",
           coronaColor: "rgba(255, 168, 76, 0.28)",
@@ -771,6 +805,9 @@ export class SpaceEnvironment {
             orbitAngle: 0.8,
             orbitSpeed: 0.055,
             radius: 26,
+            hazardRadius: 92,
+            hazardLabel: "Pyros Thermal Zone",
+            hazardDps: 4.5,
             litColor: "#f0a978",
             midColor: "#8c4a38",
             darkColor: "#1d1016",
@@ -786,6 +823,9 @@ export class SpaceEnvironment {
             orbitAngle: 2.55,
             orbitSpeed: 0.028,
             radius: 54,
+            hazardRadius: 132,
+            hazardLabel: "Aurelia Radiation Ring",
+            hazardDps: 3.8,
             litColor: "#f4cf9f",
             midColor: "#8f6556",
             darkColor: "#141020",
@@ -804,6 +844,9 @@ export class SpaceEnvironment {
           x: -1450,
           y: 880,
           radius: 66,
+          hazardRadius: 176,
+          hazardLabel: "Vega UV Flare Zone",
+          hazardDps: 7.0,
           windBoost: 0.85,
           coreColor: "#bfe8ff",
           coronaColor: "rgba(92, 188, 255, 0.26)",
@@ -848,6 +891,9 @@ export class SpaceEnvironment {
           x: 1580,
           y: 1180,
           radius: 60,
+          hazardRadius: 164,
+          hazardLabel: "Crimson Corona",
+          hazardDps: 6.2,
           windBoost: 0.68,
           coreColor: "#ffb884",
           coronaColor: "rgba(255, 112, 74, 0.26)",
@@ -859,6 +905,9 @@ export class SpaceEnvironment {
             orbitAngle: 3.8,
             orbitSpeed: 0.048,
             radius: 36,
+            hazardRadius: 104,
+            hazardLabel: "Cinder Magma Atmosphere",
+            hazardDps: 4.8,
             litColor: "#e89e82",
             midColor: "#6e3836",
             darkColor: "#180d14",

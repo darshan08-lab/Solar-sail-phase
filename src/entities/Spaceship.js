@@ -49,14 +49,20 @@ export class Spaceship {
     this.bankTilt = 0;
 
     this.energy = options.energy ?? 85;
+    this.maxHull = options.maxHull ?? 100;
+    this.hull = clamp(options.hull ?? this.maxHull, 0, this.maxHull);
+    this.recoveryCount = 0;
     this.collisionRadius = options.collisionRadius ?? 26;
     this.maxSpeed = options.maxSpeed ?? 290;
 
     this.isBoosting = false;
     this.isBraking = false;
     this.isDraggingSail = false;
+    this.isInHazard = false;
+    this.activeHazardName = null;
     this.hitFlashTimer = 0;
     this.invulnerableTimer = 0;
+    this.recoveryFlashTimer = 0;
 
     this.solarCapture = 0.85;
     this.sailEfficiency = 0.72;
@@ -76,10 +82,11 @@ export class Spaceship {
 
     this._animTime = 0;
     this._photonSparks = [];
+    this._impactSparks = [];
   }
 
   /**
-   * Reset ship position, momentum, orientation, and sail configuration.
+   * Reset ship position, momentum, orientation, hull, and sail configuration.
    */
   reset() {
     this.sail.reset();
@@ -95,12 +102,18 @@ export class Spaceship {
     this.sailDeployment = 1;
     this.bankTilt = 0;
     this.energy = 85;
+    this.hull = this.maxHull;
+    this.recoveryCount = 0;
     this.isBoosting = false;
     this.isBraking = false;
     this.isDraggingSail = false;
+    this.isInHazard = false;
+    this.activeHazardName = null;
     this.hitFlashTimer = 0;
     this.invulnerableTimer = 0;
+    this.recoveryFlashTimer = 0;
     this._photonSparks = [];
+    this._impactSparks = [];
   }
 
   /**
@@ -144,23 +157,64 @@ export class Spaceship {
   }
 
   /**
-   * Perform an emergency field repair spending 20 capacitor energy for +22 durability.
-   * @returns {{ repaired: number, energySpent: number }}
+   * Perform an emergency field repair spending 20 capacitor energy to patch sail & hull.
+   * @returns {{ repaired: number, hullRepaired: number, energySpent: number }}
    */
   repairSailWithEnergy() {
     const energyCost = 20;
-    if (
-      this.energy < energyCost ||
-      this.sail.durability >= this.sail.getMaxDurability()
-    ) {
-      return { repaired: 0, energySpent: 0 };
+    const needsSail = this.sail.durability < this.sail.getMaxDurability();
+    const needsHull = this.hull < this.maxHull;
+    if (this.energy < energyCost || (!needsSail && !needsHull)) {
+      return { repaired: 0, hullRepaired: 0, energySpent: 0 };
     }
     const repaired = this.sail.repair(22);
-    if (repaired > 0) {
+    const prevHull = this.hull;
+    this.hull = clamp(this.hull + 12, 0, this.maxHull);
+    const hullRepaired = Math.max(0, this.hull - prevHull);
+
+    if (repaired > 0 || hullRepaired > 0) {
       this.energy = clamp(this.energy - energyCost, 0, 100);
-      return { repaired, energySpent: energyCost };
+      return { repaired, hullRepaired, energySpent: energyCost };
     }
-    return { repaired: 0, energySpent: 0 };
+    return { repaired: 0, hullRepaired: 0, energySpent: 0 };
+  }
+
+  /**
+   * Apply direct hull damage from collisions or environmental hazards.
+   * @param {number} amount
+   * @returns {number} Actual hull lost.
+   */
+  applyHullDamage(amount) {
+    if (amount <= 0) {
+      return 0;
+    }
+    const prev = this.hull;
+    this.hull = clamp(this.hull - amount, 0, this.maxHull);
+    return Math.max(0, prev - this.hull);
+  }
+
+  /**
+   * Recover spacecraft after critical hull failure into safe coordinates with shield grace.
+   * @param {number} [safeX=0]
+   * @param {number} [safeY=0]
+   */
+  triggerEmergencyRecovery(safeX = 0, safeY = 0) {
+    this.x = safeX;
+    this.y = safeY;
+    this.vx = 10;
+    this.vy = 0;
+    this.angularVelocity = 0;
+    this.hull = Math.round(this.maxHull * 0.55);
+    const minSail = this.sail.getMaxDurability() * 0.45;
+    if (this.sail.durability < minSail) {
+      this.sail.durability = Math.round(minSail);
+    }
+    this.energy = Math.max(this.energy, 45);
+    this.invulnerableTimer = 2.2;
+    this.recoveryFlashTimer = 2.2;
+    this.isInHazard = false;
+    this.activeHazardName = null;
+    this.recoveryCount += 1;
   }
 
   /**
@@ -213,6 +267,7 @@ export class Spaceship {
     this._animTime += dt;
     this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
     this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
+    this.recoveryFlashTimer = Math.max(0, this.recoveryFlashTimer - dt);
 
     const profile = this.sail.getPhysicsProfile();
 
@@ -331,7 +386,13 @@ export class Spaceship {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
+    // Gentle safe-space hull recovery trickle when hull is intact (> 0), capacitor is healthy, and outside hazards.
+    if (!this.isInHazard && this.invulnerableTimer <= 0 && this.hull > 0 && this.hull < this.maxHull && this.energy > 65) {
+      this.hull = clamp(this.hull + 1.2 * dt, 0, this.maxHull);
+    }
+
     this._updatePhotonSparks(dt);
+    this._updateImpactSparks(dt);
   }
 
   /**
@@ -360,9 +421,12 @@ export class Spaceship {
       return false;
     }
 
-    // Apply impact damage proportional to collision speed (reduced 65% if sail is folded).
+    // Apply impact damage proportional to collision speed to both hull and sail.
     const rawDamage = clamp(8 + impactSpeed * 0.16, 8, 28);
     this.sail.applyDamage(rawDamage);
+    const hullDamage = clamp(5 + impactSpeed * 0.12, 5, 22);
+    this.applyHullDamage(hullDamage);
+    this._spawnImpactSparks(normalX, normalY);
 
     this.angularVelocity += (normalX * this.vy - normalY * this.vx) * 0.015;
     this.hitFlashTimer = 0.28;
@@ -385,10 +449,22 @@ export class Spaceship {
     const scale = clamp(minDim / 720, 0.78, 1.2);
 
     this._renderPhotonSparks(ctx, camera, viewport);
+    this._renderImpactSparks(ctx, camera, viewport);
 
     ctx.save();
     ctx.translate(screenX, screenY);
     ctx.scale(scale, scale);
+
+    if (this.invulnerableTimer > 0) {
+      ctx.strokeStyle =
+        this.recoveryFlashTimer > 0
+          ? "rgba(92, 225, 255, 0.72)"
+          : "rgba(255, 212, 121, 0.55)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.collisionRadius + 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     this._renderDirectionIndicators(ctx, solarWind);
 
@@ -703,6 +779,54 @@ export class Spaceship {
       const alpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.globalAlpha = alpha * 0.75;
       ctx.fillStyle = "#ffe39a";
+      ctx.beginPath();
+      ctx.arc(sx, sy, p.size * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _spawnImpactSparks(normalX, normalY) {
+    for (let i = 0; i < 10; i += 1) {
+      if (this._impactSparks.length >= 32) {
+        break;
+      }
+      const spread = (i / 10 - 0.5) * 2.2;
+      const angle = Math.atan2(-normalY, -normalX) + spread;
+      const speed = 55 + (i % 4) * 28;
+      this._impactSparks.push({
+        x: this.x - normalX * this.collisionRadius * 0.7,
+        y: this.y - normalY * this.collisionRadius * 0.7,
+        vx: this.vx + Math.cos(angle) * speed,
+        vy: this.vy + Math.sin(angle) * speed,
+        life: 0.42,
+        maxLife: 0.42,
+        size: 3.2,
+      });
+    }
+  }
+
+  _updateImpactSparks(dt) {
+    for (let i = this._impactSparks.length - 1; i >= 0; i -= 1) {
+      const p = this._impactSparks[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this._impactSparks.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+  }
+
+  _renderImpactSparks(ctx, camera, viewport) {
+    ctx.save();
+    for (const p of this._impactSparks) {
+      const sx = viewport.width * 0.5 + (p.x - camera.x);
+      const sy = viewport.height * 0.5 + (p.y - camera.y);
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = "#ff9470";
       ctx.beginPath();
       ctx.arc(sx, sy, p.size * alpha, 0, Math.PI * 2);
       ctx.fill();
