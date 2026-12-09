@@ -61,6 +61,7 @@ export class Spaceship {
       this.baseMaxHull + this.progression.getShipModifiers().maxHullBonus;
     this.hull = clamp(options.hull ?? this.maxHull, 0, this.maxHull);
     this.recoveryCount = 0;
+    this.maxRecoveries = options.maxRecoveries ?? 2;
     this.collisionRadius = options.collisionRadius ?? 26;
     this.maxSpeed = options.maxSpeed ?? 290;
 

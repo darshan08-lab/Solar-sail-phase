@@ -42,12 +42,43 @@ export function bootstrapGame() {
   return { game, storage, audio, ui };
 }
 
+/**
+ * Register the offline PWA service worker when running over HTTP(S).
+ * @param {string} [scriptUrl="./sw.js"]
+ * @returns {Promise<ServiceWorkerRegistration | null>}
+ */
+export async function registerServiceWorker(scriptUrl = "./sw.js") {
+  if (
+    typeof navigator === "undefined" ||
+    !("serviceWorker" in navigator) ||
+    typeof window === "undefined"
+  ) {
+    return null;
+  }
+
+  const protocol = window.location?.protocol || "";
+  if (protocol !== "https:" && protocol !== "http:") {
+    return null;
+  }
+
+  try {
+    return await navigator.serviceWorker.register(scriptUrl);
+  } catch {
+    return null;
+  }
+}
+
 if (typeof document !== "undefined") {
+  const startApp = () => {
+    bootstrapGame();
+    registerServiceWorker();
+  };
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => bootstrapGame(), {
+    document.addEventListener("DOMContentLoaded", startApp, {
       once: true,
     });
   } else {
-    bootstrapGame();
+    startApp();
   }
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Solar Sail App Icon">
+  <defs>
+    <radialGradient id="cosmos" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#14234a" />
+      <stop offset="60%" stop-color="#070d20" />
+      <stop offset="100%" stop-color="#030611" />
+    </radialGradient>
+    <linearGradient id="sailWing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7ef2ff" />
+      <stop offset="50%" stop-color="#3bc9ff" />
+      <stop offset="100%" stop-color="#ffd166" />
+    </linearGradient>
+    <linearGradient id="hull" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#dbeafe" />
+      <stop offset="100%" stop-color="#93c5fd" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#cosmos)" />
+  <circle cx="96" cy="110" r="3" fill="#ffffff" opacity="0.85" />
+  <circle cx="410" cy="96" r="4" fill="#a5f3fc" opacity="0.8" />
+  <circle cx="385" cy="405" r="3.5" fill="#fde68a" opacity="0.85" />
+  <circle cx="122" cy="390" r="2.5" fill="#cbd5e1" opacity="0.7" />
+  <circle cx="105" cy="148" r="34" fill="#ffb703" opacity="0.92" />
+  <circle cx="105" cy="148" r="52" fill="#fb8500" opacity="0.22" />
+  <path d="M132 175 L250 256 L176 340" stroke="#ffd166" stroke-width="5" stroke-dasharray="10 10" fill="none" opacity="0.55" />
+  <path d="M230 96 C320 148 358 214 358 256 C358 298 320 364 230 416 L264 256 Z" fill="url(#sailWing)" opacity="0.92" stroke="#e0f2fe" stroke-width="4" />
+  <line x1="230" y1="96" x2="274" y2="256" stroke="#ffffff" stroke-width="4" opacity="0.85" />
+  <line x1="230" y1="416" x2="274" y2="256" stroke="#ffffff" stroke-width="4" opacity="0.85" />
+  <polygon points="348,256 266,232 252,256 266,280" fill="url(#hull)" stroke="#ffffff" stroke-width="3" />
+  <circle cx="294" cy="256" r="7" fill="#38bdf8" />
+</svg>

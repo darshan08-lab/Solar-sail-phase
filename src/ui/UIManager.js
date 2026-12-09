@@ -137,6 +137,9 @@ export class UIManager {
       onContinueFreeSail: () => {
         this.game.resume();
       },
+      onMainMenu: () => {
+        this.returnToMainMenu();
+      },
     });
 
     this.modals = new ModalManager({
@@ -278,6 +281,7 @@ export class UIManager {
     this.inventoryModal.close(false);
     this.levelSelect.closeLevels(false);
     this.levelSelect.closeCompleteModal(false);
+    this.levelSelect.closeGameOverModal();
 
     this.gameplayScene.levels.loadCampaignSnapshot(this.storage.loadCampaign());
 
@@ -355,6 +359,12 @@ export class UIManager {
         this.audio.playPauseToggle(false);
         this.saveCurrentRun();
       }),
+      events.on("game:over", (payload) => {
+        this.audio.playCollision();
+        this.audio.silenceMovement();
+        this.game.pause();
+        this.levelSelect.openGameOverModal(payload);
+      }),
       events.on("ship:collision", () => {
         this.audio.playCollision();
       })
@@ -377,6 +387,7 @@ export class UIManager {
     this.modals.close(false);
     this.levelSelect.closeLevels(false);
     this.levelSelect.closeCompleteModal(false);
+    this.levelSelect.closeGameOverModal();
     this.game.resume();
     this.game.scenes.switchTo("gameplay", { levelIndex });
     this.storage.saveCampaign(this.gameplayScene.levels.toCampaignSnapshot());
@@ -434,6 +445,8 @@ export class UIManager {
   restartGame() {
     this.audio.playUiClick();
     this.modals.close(false);
+    this.levelSelect.closeCompleteModal(false);
+    this.levelSelect.closeGameOverModal();
     this.game.resume();
     this.gameplayScene.resetRun();
     this.saveCurrentRun();
@@ -447,6 +460,9 @@ export class UIManager {
     this.audio.playUiClick();
     this.audio.silenceMovement();
     this.modals.close(false);
+    this.levelSelect.closeLevels(false);
+    this.levelSelect.closeCompleteModal(false);
+    this.levelSelect.closeGameOverModal();
     this.saveCurrentRun();
     this.game.resume();
     this.game.scenes.switchTo("menu");

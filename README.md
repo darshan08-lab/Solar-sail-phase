@@ -1,42 +1,84 @@
-# Solar Sail — Phase 14: Audio & Cross-Platform Optimization
+# Solar Sail
 
-HTML5 Canvas space-themed game engine, solar sailing physics, explorable 2D space environment, solar wind navigation, sail upgrades, obstacles, missions, ship damage/repair, resources/progression, 8-level campaign, procedural Web Audio, and cross-platform optimization for **Solar Sail**.
+A 2D HTML5 Canvas space exploration and physics game where you pilot an interstellar spacecraft propelled by solar radiation pressure across eight handcrafted campaign levels.
 
-## Cross-Platform Support
+## Core Gameplay & Features
 
-- **iOS & Android**: Touch drag sail rotation, multi-button touch flight bar, portrait & compact landscape responsive HUD layouts, safe-area insets, scroll/bounce lock (`overscroll-behavior: none`, `touchmove` prevention), and automatic gesture audio unlock.
-- **Windows & macOS**: Full `WASD` / `Arrow` keyboard, mouse aim/drag/wheel, scroll-safe key handling, adaptive DPR scaling (`2x` High / `1.25x` Balanced), and Web Audio soundscape.
+- **Real Solar Sailing Physics (`src/physics/SolarSailPhysics.js`)**: Specular reflection model calculating thrust from sail angle, solar wind vector, wind strength, sail efficiency, and active tacking geometry (`cos²` radiation pressure).
+- **8-Level Campaign (`src/levels/LevelSystem.js`)**:
+  1. **First Flight** — Learn basic sail controls (`Training Buoy`)
+  2. **Solar Drift** — Navigate using changing solar winds (`Drift Relay`)
+  3. **Asteroid Passage** — Avoid moving asteroids & narrow corridors (`Passage Beacon`)
+  4. **Wind Reversal** — Handle shifting and reversing solar wind directions (`Reversal Spire`)
+  5. **Planetary Orbit** — Navigate past corona hazards around planets (`Aurelia`)
+  6. **Solar Storm** — Survive powerful solar wind bursts (`Solis Drydock`)
+  7. **Deep Space** — Conserve inertia across weak wind regions (`Deep Observatory`)
+  8. **Final Voyage** — Complete a 1,800 km multi-hazard expedition (`Helios Haven`)
+- **Playable Side Missions (`src/missions/MissionSystem.js`)**:
+  1. *Planetary Reconnaissance*
+  2. *Wind Stream Mastery*
+  3. *Deep Space Telemetry*
+  4. *Clean Corridor Transit*
+  5. *Photon Slalom*
+  6. *Station Docking*
+- **Sail Management & Upgrades (`src/sail/SailSystem.js`)**: Fold/deploy sail, field repair, switch sail materials, and upgrade sail area, reflectivity, maneuverability, and structural reinforcement.
+- **Ship Damage, Failures & Repair (`src/ship/DamageSystem.js`, `src/world/RepairStations.js`)**: Hull integrity, sail durability, degraded physics on subsystem failures, emergency recoveries (`2` reserve shield recoveries before Game Over), portable Repair Kits, and Drydock repair stations.
+- **Resources & Progression (`src/progression/ProgressionSystem.js`)**: Collect **Solar Energy**, **Metal Fragments**, **Research Data**, **Repair Materials**, and **Navigation Components** to fund upgrades, ship improvements (Reinforced Hull Plating, Ion Capacitor Core, Gyroscopic Thrusters), repairs, XP, and Pilot Ranks (*Solar Cadet* → *Helios Pioneer*).
+- **Dynamic Space Conditions & Hazards (`src/world/SpaceConditions.js`, `src/world/SpaceHazards.js`, `src/world/SpaceEnvironment.js`)**: Solar wind bursts, weak wind zones, sudden wind shears, solar radiation fields, rotating planets with flares, moving asteroids, floating debris, and narrow navigation passages.
+- **Procedural Web Audio & Visual Polish (`src/engine/AudioManager.js`, `src/world/`)**: Adaptive ambient space drone, wind hum, sail deployment cue, collision impacts, objective chimes, starfields, parallax galaxies, breathing nebulae, wakes, and particle bursts.
+- **PWA, Offline Support & Persistence (`manifest.webmanifest`, `sw.js`, `src/engine/StorageManager.js`)**:
+  - Automatic `localStorage` persistence for game saves (`solar_sail_run_save_v1`), campaign unlocks (`solar_sail_campaign_v1`), and settings (`solar_sail_settings_v1`).
+  - Installable Progressive Web App with SVG icon (`assets/icons/solar-sail-icon.svg`) and cache-first Service Worker (`sw.js`) for full offline play.
+
+## Controls
+
+### Desktop (Windows / macOS)
+- **Rotate Ship**: `A` / `D` or `Left` / `Right` Arrow
+- **Adjust Sail Angle**: `Q` / `E`, mouse aim/drag, or mouse wheel
+- **Micro-Pulse / Boost**: `W`, `Up` Arrow, or `Space`
+- **Brake / Stabilize**: `S` or `Down` Arrow
+- **Fold / Deploy Sail**: `F`
+- **Field Sail Repair / Repair Kit**: `R` (field patch) · `T` (use Repair Kit)
+- **Modals**: `U` (Sail Hangar) · `M` (Missions) · `I` (Inventory) · `L` (Levels) · `Esc` / `P` (Pause / Resume)
+
+### Mobile & Tablet (iOS / Android)
+- **Sail Angle**: Drag horizontally/vertically across the viewport or use the touch buttons
+- **Ship Turn / Boost / Brake / Deploy / Repair**: Responsive on-screen touch flight controls supporting portrait and compact landscape layouts with safe-area insets and gesture audio unlock
 
 ## Project Structure
 
-- `index.html` — Root HTML5 document with mobile viewport meta, canvas, menus, HUD, and modals.
-- `styles/main.css` — Responsive glassmorphic space UI with portrait & mobile-landscape optimizations.
-- `src/main.js` — Application bootstrapper wiring engine, storage, audio, scenes, and UI.
-- `src/levels/LevelSystem.js` — 8 playable levels with difficulty scaling, completion conditions, rewards, and unlocks.
-- `src/progression/ProgressionSystem.js` — 5-resource inventory, Ship Improvements, resource-funded upgrades/repairs, XP & Pilot Ranks.
-- `src/ship/DamageSystem.js` — Subsystem failure detection, physics degradation, repair kits, and drydock station repairs.
-- `src/missions/MissionSystem.js` — 6-mission progression, orbital space stations, research data probes, checkpoint gates, and rewards.
-- `src/sail/SailSystem.js` — Sail materials, durability, damage/repair, folding, and physics upgrades.
-- `src/physics/SolarSailPhysics.js` — Specular solar radiation pressure model.
-- `src/navigation/SolarWindNavigator.js` — Target destinations, route markers, and optimal sail trim solver.
-- `src/engine/` — Core systems (`Game`, `CanvasManager`, `EventBus`, `InputManager`, `SceneManager`, `StorageManager`, `AudioManager`).
-- `src/entities/` — `Spaceship` entity with wake trails, collision shockwaves, impact sparks, subsystem fault penalties, and direction indicators.
-- `src/world/` — `SpaceEnvironment` (planet band rotations, solar flares, breathing nebulae, wind zones, boundaries), `SpaceHazards`, `SpaceConditions`, `RepairStations`, `AsteroidField`, `Starfield`, `DistantPlanets`, `GalaxyBackdrop`, and `NavigationBeacons`.
-- `src/scenes/` — `SpaceScene` and `GameplayScene`.
-- `src/ui/` — Modular UI controllers (`UIManager`, `MainMenuUI`, `GameplayHudUI`, `PauseMenuUI`, `SailManagerUI`, `MissionsModalUI`, `ProgressionModalUI`, `LevelSelectUI`, `ModalManager`).
-- `src/utils/math.js` — Math helpers and deterministic Mulberry32 PRNG.
+- `index.html` — Root HTML5 document with PWA metadata, responsive Canvas, HUD, menus, and modals.
+- `manifest.webmanifest` — Web App Manifest for installable desktop/mobile PWA support.
+- `sw.js` — Service Worker precaching runtime modules and assets (`solar-sail-v1`) for offline play.
+- `assets/icons/solar-sail-icon.svg` — Scalable vector application icon.
+- `styles/main.css` — Responsive glassmorphic space UI with portrait and mobile-landscape adaptations.
+- `src/main.js` — Application bootstrapper and Service Worker registration.
+- `src/engine/` — `Game`, `CanvasManager`, `EventBus`, `InputManager`, `SceneManager`, `StorageManager`, `AudioManager`.
+- `src/physics/` — `SolarSailPhysics`.
+- `src/sail/` — `SailSystem`.
+- `src/ship/` — `DamageSystem`.
+- `src/progression/` — `ProgressionSystem`.
+- `src/navigation/` — `SolarWindNavigator`.
+- `src/missions/` — `MissionSystem`.
+- `src/levels/` — `LevelSystem`.
+- `src/entities/` — `Spaceship`.
+- `src/world/` — `SpaceEnvironment`, `SpaceConditions`, `SpaceHazards`, `RepairStations`, `AsteroidField`, `NavigationBeacons`, `Starfield`, `DistantPlanets`, `GalaxyBackdrop`.
+- `src/scenes/` — `SpaceScene`, `GameplayScene`.
+- `src/ui/` — `UIManager`, `MainMenuUI`, `GameplayHudUI`, `PauseMenuUI`, `SailManagerUI`, `MissionsModalUI`, `ProgressionModalUI`, `LevelSelectUI`, `ModalManager`.
+- `scripts/serve.mjs` — Zero-dependency static HTTP server.
+- `tests/` — Automated Node.js test suites covering engine, controls, physics, world, navigation, sail upgrades, collisions, missions, conditions, damage/repair, resources/progression, all 8 levels, audio, UI, and release checks.
 
 ## Launch & Test
 
-Start the local static server (zero external dependencies):
+Start the local server (zero external dependencies):
 
 ```bash
 node scripts/serve.mjs
 ```
 
-Then open `http://127.0.0.1:8080` in a browser.
+Open `http://127.0.0.1:8080` in a modern browser (or install as a PWA from your browser's install prompt for offline play).
 
-Run automated tests:
+Run all automated tests:
 
 ```bash
 node --test tests/*.test.js

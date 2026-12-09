@@ -215,6 +215,12 @@ function createMockDomEnv() {
     "level-status-5",
     "level-status-6",
     "level-status-7",
+    "game-over-modal",
+    "gameover-title",
+    "gameover-reason",
+    "gameover-stats",
+    "btn-gameover-retry",
+    "btn-gameover-menu",
   ];
 
   const elements = new Map();
@@ -406,6 +412,12 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "level-status-5",
     "level-status-6",
     "level-status-7",
+    "game-over-modal",
+    "gameover-title",
+    "gameover-reason",
+    "gameover-stats",
+    "btn-gameover-retry",
+    "btn-gameover-menu",
   ];
 
   for (const id of requiredIds) {

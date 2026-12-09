@@ -1,0 +1,20 @@
+{
+  "name": "Solar Sail",
+  "short_name": "Solar Sail",
+  "description": "Pilot an interstellar solar-sail craft across 8 solar wind levels with real photonic sail physics, missions, upgrades, and hazards.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030611",
+  "theme_color": "#030611",
+  "categories": ["games"],
+  "icons": [
+    {
+      "src": "./assets/icons/solar-sail-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -67,6 +67,7 @@ export class GameplayScene {
     this._dockedRepairStation = null;
     this._levelProgress = 0;
     this._levelProgressLabel = "";
+    this.isGameOver = false;
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -220,6 +221,7 @@ export class GameplayScene {
     this._missionProgressLabel = "";
     this._levelProgress = 0;
     this._levelProgressLabel = level.subtitle;
+    this.isGameOver = false;
     this._conditionAlert = null;
     this._conditionKind = "nominal";
     this._touchTurn = 0;
@@ -615,15 +617,25 @@ export class GameplayScene {
       });
     }
 
-    // Spacecraft Emergency Recovery when hull integrity reaches critical zero.
-    if (this.ship.hull <= 0) {
-      this.ship.triggerEmergencyRecovery(0, 0);
-      this.asteroids.reset(this.ship.x, this.ship.y);
-      this.camera.shake = this._reducedMotion ? 0 : 10;
-      this._recoveryBannerTimer = 3.2;
-      this.context?.events?.emit("ship:recovered", {
-        recoveryCount: this.ship.recoveryCount,
-      });
+    // Spacecraft Emergency Recovery vs Game Over when hull integrity reaches 0.
+    if (this.ship.hull <= 0 && !this.isGameOver) {
+      if (this.ship.recoveryCount < this.ship.maxRecoveries) {
+        this.ship.triggerEmergencyRecovery(0, 0);
+        this.asteroids.reset(this.ship.x, this.ship.y);
+        this.camera.shake = this._reducedMotion ? 0 : 10;
+        this._recoveryBannerTimer = 3.2;
+        this.context?.events?.emit("ship:recovered", {
+          recoveryCount: this.ship.recoveryCount,
+        });
+      } else {
+        this.isGameOver = true;
+        this.context?.events?.emit("game:over", {
+          reason: "Hull Integrity Lost — Emergency Recovery Reserves Exhausted",
+          levelName: this.levels.getCurrentLevel().name,
+          distanceTravelled: Math.round(this.distanceTravelled),
+          rankName: this.ship.progression.getRankProgress().rankName,
+        });
+      }
     }
 
     // Navigation beacon capture & Target Destination progression.
@@ -705,9 +717,14 @@ export class GameplayScene {
     this._levelProgressLabel = levelRes.progressLabel;
 
     if (levelRes.completedLevel) {
+      const isFinalVictory =
+        levelRes.completedLevel.index === 7;
       this.context?.events?.emit("level:completed", {
         level: levelRes.completedLevel,
         unlockedNextIndex: levelRes.unlockedNextIndex,
+        isVictory: isFinalVictory,
+        distanceTravelled: Math.round(this.distanceTravelled),
+        rankName: this.ship.progression.getRankProgress().rankName,
       });
     }
 

@@ -32,6 +32,12 @@ export class LevelSelectUI {
     this.replayLevelBtn = doc?.getElementById("btn-replay-level") ?? null;
     this.continueFreeBtn = doc?.getElementById("btn-level-continue") ?? null;
 
+    this.gameOverModal = doc?.getElementById("game-over-modal") ?? null;
+    this.gameOverReasonEl = doc?.getElementById("gameover-reason") ?? null;
+    this.gameOverStatsEl = doc?.getElementById("gameover-stats") ?? null;
+    this.gameOverRetryBtn = doc?.getElementById("btn-gameover-retry") ?? null;
+    this.gameOverMenuBtn = doc?.getElementById("btn-gameover-menu") ?? null;
+
     this.levelButtons = [];
     for (let i = 0; i < LEVEL_DEFINITIONS.length; i += 1) {
       this.levelButtons.push(doc?.getElementById(`btn-level-${i}`) ?? null);
@@ -72,6 +78,14 @@ export class LevelSelectUI {
       this.closeCompleteModal(false);
       this.callbacks.onContinueFreeSail?.();
     });
+    this._bindEvent(this.gameOverRetryBtn, "click", () => {
+      this.closeGameOverModal();
+      this.callbacks.onReplayLevel?.();
+    });
+    this._bindEvent(this.gameOverMenuBtn, "click", () => {
+      this.closeGameOverModal();
+      this.callbacks.onMainMenu?.();
+    });
   }
 
   /**
@@ -101,9 +115,11 @@ export class LevelSelectUI {
    * Show the Level Complete modal with rewards and Next Level action.
    * @param {object} payload
    */
-  openCompleteModal({ level, unlockedNextIndex }) {
+  openCompleteModal({ level, unlockedNextIndex, isVictory, distanceTravelled, rankName }) {
     if (this.completeTitleEl && level) {
-      this.completeTitleEl.textContent = `Level ${level.index + 1}: ${level.name}`;
+      this.completeTitleEl.textContent = isVictory
+        ? `VICTORY — ${level.name} Complete!`
+        : `Level ${level.index + 1}: ${level.name}`;
     }
     if (this.completeRewardsEl && level?.rewards) {
       this.completeRewardsEl.textContent = level.rewards.summary;
@@ -115,9 +131,11 @@ export class LevelSelectUI {
           unlockedNextIndex + 1
         }: ${nextLvl.name}`;
         this.completeUnlockEl.hidden = false;
-      } else if (level && level.index === LEVEL_DEFINITIONS.length - 1) {
-        this.completeUnlockEl.textContent =
-          "All 8 Solar Sail Levels Completed!";
+      } else if (isVictory || (level && level.index === LEVEL_DEFINITIONS.length - 1)) {
+        const summary = rankName
+          ? `All 8 Levels Complete! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "All 8 Solar Sail Levels Completed!";
+        this.completeUnlockEl.textContent = summary;
         this.completeUnlockEl.hidden = false;
       } else {
         this.completeUnlockEl.hidden = true;
@@ -132,6 +150,34 @@ export class LevelSelectUI {
     }
     if (this.completeModal) {
       this.completeModal.hidden = false;
+    }
+  }
+
+  /**
+   * Show the Game Over modal when hull breach exhausts emergency recoveries.
+   * @param {object} payload
+   */
+  openGameOverModal({ reason, levelName, distanceTravelled, rankName }) {
+    if (this.gameOverReasonEl) {
+      this.gameOverReasonEl.textContent =
+        reason || "Hull Integrity Lost — Spacecraft Disabled";
+    }
+    if (this.gameOverStatsEl) {
+      this.gameOverStatsEl.textContent = `${levelName || "Expedition"} · ${Number(
+        distanceTravelled ?? 0
+      ).toLocaleString()} km · ${rankName || "Solar Cadet"}`;
+    }
+    if (this.gameOverModal) {
+      this.gameOverModal.hidden = false;
+    }
+  }
+
+  /**
+   * Close the Game Over modal.
+   */
+  closeGameOverModal() {
+    if (this.gameOverModal) {
+      this.gameOverModal.hidden = true;
     }
   }
 
@@ -155,7 +201,8 @@ export class LevelSelectUI {
   isOpen() {
     return (
       Boolean(this.levelsModal && !this.levelsModal.hidden) ||
-      Boolean(this.completeModal && !this.completeModal.hidden)
+      Boolean(this.completeModal && !this.completeModal.hidden) ||
+      Boolean(this.gameOverModal && !this.gameOverModal.hidden)
     );
   }
 

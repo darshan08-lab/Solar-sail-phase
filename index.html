@@ -10,6 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Solar Sail</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./assets/icons/solar-sail-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./assets/icons/solar-sail-icon.svg" />
     <link rel="stylesheet" href="./styles/main.css" />
   </head>
   <body>
@@ -562,6 +565,35 @@
                 Continue Sailing
               </button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER MODAL -->
+      <section
+        id="game-over-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameover-title"
+        hidden
+      >
+        <div class="modal-card pause-card">
+          <span class="modal-eyebrow">CRITICAL HULL BREACH</span>
+          <h2 id="gameover-title" class="modal-title">Mission Failed</h2>
+          <p id="gameover-reason" class="level-unlock-text">
+            Hull Integrity Lost — Emergency Recovery Reserves Exhausted
+          </p>
+          <p id="gameover-stats" class="prog-stats-line">
+            First Flight · 0 km · Solar Cadet
+          </p>
+          <div class="pause-actions">
+            <button id="btn-gameover-retry" class="menu-btn menu-btn-primary" type="button">
+              Retry Level
+            </button>
+            <button id="btn-gameover-menu" class="menu-btn menu-btn-ghost" type="button">
+              Return to Main Menu
+            </button>
           </div>
         </div>
       </section>
