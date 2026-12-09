@@ -45,6 +45,7 @@ export class GameplayHudUI {
     this.regionEl = doc?.getElementById("hud-region") ?? null;
     this.boundaryAlertEl = doc?.getElementById("hud-boundary-alert") ?? null;
     this.hazardAlertEl = doc?.getElementById("hud-hazard-alert") ?? null;
+    this.conditionAlertEl = doc?.getElementById("hud-condition-alert") ?? null;
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
@@ -285,6 +286,16 @@ export class GameplayHudUI {
         this.hazardAlertEl.hidden = false;
       } else {
         this.hazardAlertEl.hidden = true;
+      }
+    }
+
+    if (this.conditionAlertEl) {
+      if (telemetry.conditionAlert) {
+        this.conditionAlertEl.textContent = telemetry.conditionAlert;
+        this.conditionAlertEl.dataset.kind = telemetry.conditionKind || "warning";
+        this.conditionAlertEl.hidden = false;
+      } else {
+        this.conditionAlertEl.hidden = true;
       }
     }
 

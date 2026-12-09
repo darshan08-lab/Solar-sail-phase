@@ -1,19 +1,19 @@
-# Solar Sail — Phase 9: Mission & Objective System
+# Solar Sail — Phase 10: Space Challenges & Hazards
 
-HTML5 Canvas space-themed game engine, solar sailing physics, explorable 2D space environment, solar wind navigation, sail upgrades, obstacle collisions, and progressive mission system for **Solar Sail**.
+HTML5 Canvas space-themed game engine, solar sailing physics, explorable 2D space environment, solar wind navigation, sail upgrades, obstacles, missions, and dynamic space challenges for **Solar Sail**.
 
 ## Project Structure
 
 - `index.html` — Root HTML5 document hosting the canvas, Main Menu, Gameplay HUD, Pause Screen, Missions Log, Sail Hangar, How to Play, and Settings modals.
 - `styles/main.css` — Responsive glassmorphic space UI, animated Solar Sail logo, and mobile/desktop breakpoints.
 - `src/main.js` — Application bootstrapper wiring engine, storage, audio, scenes, and UI.
-- `src/missions/MissionSystem.js` — 6-mission progression (`Planetary Reconnaissance`, `Wind Stream Mastery`, `Deep Space Telemetry`, `Clean Corridor Transit`, `Photon Slalom`, `Station Docking`), orbital space stations, research data probes, checkpoint gates, indicators, and rewards.
+- `src/missions/MissionSystem.js` — 6-mission progression, orbital space stations, research data probes, checkpoint gates, indicators, and rewards.
 - `src/sail/SailSystem.js` — Sail materials, durability, damage/repair, folding, and physics upgrades.
 - `src/physics/SolarSailPhysics.js` — Specular solar radiation pressure model coupled to sail configuration.
 - `src/navigation/SolarWindNavigator.js` — Target destinations, route markers, and optimal sail trim solver.
 - `src/engine/` — Core reusable systems (`Game`, `CanvasManager`, `EventBus`, `InputManager`, `SceneManager`, `StorageManager`, `AudioManager`).
 - `src/entities/` — `Spaceship` entity with hull integrity, impact sparks, emergency recovery, and direction indicators.
-- `src/world/` — `SpaceEnvironment`, `SpaceHazards`, `AsteroidField`, `Starfield`, `DistantPlanets`, `GalaxyBackdrop`, and `NavigationBeacons`.
+- `src/world/` — `SpaceEnvironment`, `SpaceHazards`, `SpaceConditions` (solar bursts, wind shears, radiation zones, weak wind voids, dense asteroid fields, restricted paths), `AsteroidField`, `Starfield`, `DistantPlanets`, `GalaxyBackdrop`, and `NavigationBeacons`.
 - `src/scenes/` — `SpaceScene` and `GameplayScene`.
 - `src/ui/` — Modular UI controllers (`UIManager`, `MainMenuUI`, `GameplayHudUI`, `PauseMenuUI`, `SailManagerUI`, `MissionsModalUI`, `ModalManager`).
 - `src/utils/math.js` — Math helpers and deterministic Mulberry32 PRNG.

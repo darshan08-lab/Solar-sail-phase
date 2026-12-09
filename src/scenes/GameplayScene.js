@@ -5,6 +5,7 @@ import { SpaceEnvironment } from "../world/SpaceEnvironment.js";
 import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
 import { SpaceHazards } from "../world/SpaceHazards.js";
+import { SpaceConditions } from "../world/SpaceConditions.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 import { MissionSystem } from "../missions/MissionSystem.js";
 
@@ -26,6 +27,7 @@ export class GameplayScene {
     this.ship = new Spaceship();
     this.asteroids = new AsteroidField();
     this.hazards = new SpaceHazards();
+    this.conditions = new SpaceConditions();
     this.beacons = new NavigationBeacons();
     this.navigator = new SolarWindNavigator();
     this.missions = new MissionSystem();
@@ -56,6 +58,8 @@ export class GameplayScene {
     this._missionToastText = "";
     this._missionProgress = 0;
     this._missionProgressLabel = "";
+    this._conditionAlert = null;
+    this._conditionKind = "nominal";
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -159,6 +163,7 @@ export class GameplayScene {
 
     this.asteroids.reset(this.ship.x, this.ship.y);
     this.hazards.reset();
+    this.conditions.reset();
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -179,10 +184,8 @@ export class GameplayScene {
     this._missionToastText = "";
     this._missionProgress = 0;
     this._missionProgressLabel = "";
-    this._missionToastTimer = 0;
-    this._missionToastText = "";
-    this._missionProgress = 0;
-    this._missionProgressLabel = "";
+    this._conditionAlert = null;
+    this._conditionKind = "nominal";
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
@@ -231,6 +234,7 @@ export class GameplayScene {
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.asteroids.reset(this.ship.x, this.ship.y);
     this.hazards.reset();
+    this.conditions.reset();
     this.beacons.reset(
       this.ship.x,
       this.ship.y,
@@ -368,25 +372,39 @@ export class GameplayScene {
 
     this.environment.update(dt);
     this.hazards.update(dt);
+    this.conditions.update(dt);
     this.starfield.update(dt, input);
     this._recoveryBannerTimer = Math.max(0, this._recoveryBannerTimer - dt);
     this._missionToastTimer = Math.max(0, this._missionToastTimer - dt);
 
     if (!this._manualWindOverride) {
-      const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
-      this.solarWind.regionName = windSample.regionName;
-      this.solarWind.systemName = windSample.systemName;
-      this.solarWind.targetAngle = windSample.angle;
+      const baseSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
+      const conditioned = this.conditions.applyWindConditions(
+        baseSample,
+        this.ship.x,
+        this.ship.y
+      );
+      this.solarWind.regionName = conditioned.regionName;
+      this.solarWind.systemName = baseSample.systemName;
+      this.solarWind.targetAngle = conditioned.angle;
+      this._conditionAlert = conditioned.conditionAlert;
+      this._conditionKind = conditioned.conditionKind;
+
+      const strengthRate =
+        this.conditions.weatherPhase === "solar_burst" ? 5.0 : 2.2;
+      const angleRate =
+        this.conditions.weatherPhase === "wind_shear" ? 5.5 : 1.6;
+
       this.solarWind.strength = lerp(
         this.solarWind.strength,
-        windSample.strength,
-        Math.min(1, dt * 1.8)
+        conditioned.strength,
+        Math.min(1, dt * strengthRate)
       );
       const angleDiff = normalizeAngle(
         this.solarWind.targetAngle - this.solarWind.angle
       );
       this.solarWind.angle = normalizeAngle(
-        this.solarWind.angle + angleDiff * Math.min(1, dt * 1.4)
+        this.solarWind.angle + angleDiff * Math.min(1, dt * angleRate)
       );
       this.solarWind.directionX = Math.cos(this.solarWind.angle);
       this.solarWind.directionY = Math.sin(this.solarWind.angle);
@@ -416,10 +434,12 @@ export class GameplayScene {
       });
     }
 
-    // Space hazards (ion storms, plasma vortices) and narrow navigation passages.
+    // Space hazards, radiation zones, dense asteroid fields, and restricted paths.
     const hazardEffect = this.hazards.applyHazardEffects(this.ship, dt);
     const passageResult = this.hazards.checkPassageCollisions(this.ship);
-    if (passageResult.collided) {
+    const challengeRes = this.conditions.checkChallengeInteractions(this.ship, dt);
+
+    if (passageResult.collided || challengeRes.collided) {
       this.collisionCount += 1;
       this.camera.shake = this._reducedMotion ? 0 : 7;
       this.context?.events?.emit("ship:collision", {
@@ -435,12 +455,25 @@ export class GameplayScene {
         passagesCleared: this.passagesCleared,
       });
     }
+    if (challengeRes.restrictedCleared) {
+      this.passagesCleared += 1;
+      this.ship.sail.addCredits(45);
+      this.context?.events?.emit("passage:cleared", {
+        passage: challengeRes.restrictedCleared,
+        passagesCleared: this.passagesCleared,
+      });
+    }
 
     this.ship.isInHazard = Boolean(
-      envInteraction.planetaryHazard || hazardEffect.inHazard
+      envInteraction.planetaryHazard ||
+        hazardEffect.inHazard ||
+        challengeRes.inRadiation
     );
     this.ship.activeHazardName =
-      envInteraction.planetaryHazard?.name ?? hazardEffect.hazardName ?? null;
+      challengeRes.radiationName ??
+      envInteraction.planetaryHazard?.name ??
+      hazardEffect.hazardName ??
+      null;
 
     // Exploration boundary enforcement.
     const boundaryState = this.environment.enforceBoundary(this.ship, dt);
@@ -596,6 +629,7 @@ export class GameplayScene {
     this.starfield.render(ctx, viewport, renderCam);
     this.environment.renderWorldLayers(ctx, renderCam, viewport);
     this.hazards.render(ctx, renderCam, viewport);
+    this.conditions.render(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.missions.render(
@@ -749,6 +783,8 @@ export class GameplayScene {
         this._missionProgressLabel || activeMission.description,
       missionToast: this._missionToastTimer > 0 ? this._missionToastText : null,
       missionsCompletedCount: this.missions.completedIds.size,
+      conditionAlert: this._conditionAlert,
+      conditionKind: this._conditionKind,
     });
   }
 

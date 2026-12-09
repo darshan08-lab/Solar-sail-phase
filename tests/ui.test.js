@@ -93,6 +93,7 @@ function createMockDomEnv() {
     "hud-distance",
     "hud-region",
     "hud-hazard-alert",
+    "hud-condition-alert",
     "hud-boundary-alert",
     "hud-objective-title",
     "hud-objective-target",
@@ -230,6 +231,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-distance",
     "hud-region",
     "hud-hazard-alert",
+    "hud-condition-alert",
     "hud-boundary-alert",
     "hud-objective-title",
     "hud-objective-target",
@@ -404,6 +406,7 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.ok(elements.get("hud-energy").textContent.includes("%"));
   assert.ok(elements.get("hud-hull").textContent.includes("%"));
   assert.equal(elements.get("hud-hazard-alert").hidden, true);
+  assert.equal(elements.get("hud-condition-alert").hidden, true);
   assert.ok(elements.get("hud-distance").textContent.includes("km"));
   assert.equal(elements.get("hud-boundary-alert").hidden, true);
   assert.ok(elements.get("hud-region").textContent.length > 0);

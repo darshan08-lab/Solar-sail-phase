@@ -819,6 +819,26 @@ body {
   color: #dff9ff;
 }
 
+.condition-alert {
+  align-self: center;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(88, 58, 16, 0.86);
+  border: 1px solid rgba(255, 212, 121, 0.68);
+  color: #fff2cc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  backdrop-filter: blur(8px);
+}
+
+.condition-alert[data-kind="shear"],
+.condition-alert[data-kind="weak"] {
+  background: rgba(24, 38, 78, 0.86);
+  border-color: rgba(92, 225, 255, 0.62);
+  color: #d6f4ff;
+}
+
 .boundary-alert {
   align-self: center;
   padding: 0.4rem 0.9rem;
