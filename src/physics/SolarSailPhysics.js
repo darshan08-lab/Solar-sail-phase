@@ -17,8 +17,9 @@ import { clamp } from "../utils/math.js";
  * @param {number} params.windDirectionY Unit Y component of solar wind travel direction.
  * @param {number} [params.baseForce=78] Maximum thrust force at 1.0 wind strength and 0 deg incidence.
  * @param {number} [params.reflectivity=0.9] Specular reflectivity factor [0..1].
+ * @param {number} [params.efficiencyMultiplier=1] Material/upgrade/integrity capture multiplier.
  * @param {number} [params.mass=1.2] Spacecraft mass for F = m * a.
- * @param {number} [params.deployment=1] Sail deployment ratio [0..1] (1 = full sail, <1 = reefed).
+ * @param {number} [params.deployment=1] Sail deployment ratio [0..1.6] (0 = folded, 1 = full sail).
  * @returns {{
  *   forceX: number,
  *   forceY: number,
@@ -39,6 +40,7 @@ export function computeSolarSailForce({
   windDirectionY,
   baseForce = 78,
   reflectivity = 0.9,
+  efficiencyMultiplier = 1,
   mass = 1.2,
   deployment = 1,
 }) {
@@ -59,8 +61,9 @@ export function computeSolarSailForce({
   const efficiency = cosAlpha * cosAlpha;
   const incidenceDeg = (Math.acos(cosAlpha) * 180) / Math.PI;
 
-  const effectiveWind = Math.max(0, windStrength) * clamp(deployment, 0, 1);
-  const maxAvailableForce = baseForce * effectiveWind;
+  const effectiveWind = Math.max(0, windStrength) * clamp(deployment, 0, 2);
+  const maxAvailableForce =
+    baseForce * effectiveWind * Math.max(0.1, efficiencyMultiplier);
 
   const specularForce = maxAvailableForce * reflectivity * efficiency;
   const absorbedForce = maxAvailableForce * (1 - reflectivity) * cosAlpha;

@@ -2,6 +2,7 @@ import { MainMenuUI } from "./MainMenuUI.js";
 import { GameplayHudUI } from "./GameplayHudUI.js";
 import { PauseMenuUI } from "./PauseMenuUI.js";
 import { ModalManager } from "./ModalManager.js";
+import { SailManagerUI } from "./SailManagerUI.js";
 
 /**
  * Top-level UI router coordinating Main Menu, Gameplay HUD, Pause Screen, and Modals.
@@ -44,6 +45,17 @@ export class UIManager {
       doc: this.doc,
       onPause: () => this.pauseGame(),
       onToggleSound: () => this.toggleSound(),
+      onOpenHangar: () => this.openSailHangar(),
+      onToggleFold: () => {
+        this.gameplayScene.toggleSailDeployment();
+        this.audio.playUiClick();
+      },
+      onFieldRepair: () => {
+        const res = this.gameplayScene.repairSailField();
+        if (res.repaired > 0) {
+          this.audio.playObjectiveComplete();
+        }
+      },
       onTouchSteer: (dir) => this.gameplayScene.setTouchSteer(dir),
       onTouchBoost: (active) => {
         this.gameplayScene.setTouchBoost(active);
@@ -57,11 +69,23 @@ export class UIManager {
     this.pauseMenu = new PauseMenuUI({
       doc: this.doc,
       onResume: () => this.resumeGame(),
+      onOpenHangar: () => this.openSailHangar(),
       onSettings: () => this.openModal("settings"),
       onHowToPlay: () => this.openModal("howToPlay"),
       onToggleSound: () => this.toggleSound(),
       onRestart: () => this.restartGame(),
       onMainMenu: () => this.returnToMainMenu(),
+    });
+
+    this.sailHangar = new SailManagerUI({
+      doc: this.doc,
+      gameplayScene: this.gameplayScene,
+      onClose: () => this.closeSailHangar(),
+      onChanged: () => {
+        this.audio.playUiClick();
+        this.gameplayScene._emitHudState();
+        this.saveCurrentRun();
+      },
     });
 
     this.modals = new ModalManager({
@@ -77,11 +101,17 @@ export class UIManager {
       },
     });
 
+    this._hangarReturnMode = null;
+
     this._onKeyDown = (event) => {
       if (event.repeat) {
         return;
       }
       if (event.code === "Escape") {
+        if (this.sailHangar.isOpen()) {
+          this.sailHangar.close();
+          return;
+        }
         if (this.modals.isOpen()) {
           this.modals.close();
           return;
@@ -92,13 +122,27 @@ export class UIManager {
           this.resumeGame();
         }
       } else if (event.code === "KeyP") {
-        if (this.modals.isOpen()) {
+        if (this.modals.isOpen() || this.sailHangar.isOpen()) {
           return;
         }
         if (this.mode === "playing") {
           this.pauseGame();
         } else if (this.mode === "paused") {
           this.resumeGame();
+        }
+      } else if (event.code === "KeyF" && this.mode === "playing" && !this.sailHangar.isOpen()) {
+        this.gameplayScene.toggleSailDeployment();
+        this.audio.playUiClick();
+      } else if (event.code === "KeyR" && this.mode === "playing" && !this.sailHangar.isOpen()) {
+        const res = this.gameplayScene.repairSailField();
+        if (res.repaired > 0) {
+          this.audio.playObjectiveComplete();
+        }
+      } else if (event.code === "KeyU") {
+        if (this.sailHangar.isOpen()) {
+          this.sailHangar.close();
+        } else if (this.mode === "playing" || this.mode === "paused") {
+          this.openSailHangar();
         }
       }
     };
@@ -112,6 +156,7 @@ export class UIManager {
     this.hud.init();
     this.pauseMenu.init();
     this.modals.init();
+    this.sailHangar.init();
 
     this.applySettings(this.settings);
     this.refreshSavedRunState();
@@ -237,10 +282,40 @@ export class UIManager {
    */
   openModal(modalName) {
     this.audio.playUiClick();
+    this.sailHangar.close(false);
     if (this.mode === "paused") {
       this.pauseMenu.setVisible(false);
     }
     this.modals.open(modalName);
+  }
+
+  /**
+   * Open the Sail Management & Upgrades Hangar modal, pausing active flight.
+   */
+  openSailHangar() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this._hangarReturnMode = this.mode;
+    if (this.mode === "playing") {
+      this.game.pause();
+    } else if (this.mode === "paused") {
+      this.pauseMenu.setVisible(false);
+    }
+    this.sailHangar.open();
+  }
+
+  /**
+   * Close the Sail Hangar modal and restore previous gameplay or pause state.
+   */
+  closeSailHangar() {
+    this.audio.playUiClick();
+    this.sailHangar.close(false);
+    if (this._hangarReturnMode === "playing") {
+      this.game.resume();
+    } else if (this._hangarReturnMode === "paused") {
+      this.pauseMenu.setVisible(true);
+    }
+    this._hangarReturnMode = null;
   }
 
   /**
@@ -333,6 +408,7 @@ export class UIManager {
     this.hud.destroy();
     this.pauseMenu.destroy();
     this.modals.destroy();
+    this.sailHangar.destroy();
   }
 
   _setMode(mode) {

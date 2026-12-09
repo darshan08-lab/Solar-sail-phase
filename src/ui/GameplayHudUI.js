@@ -20,12 +20,18 @@ export class GameplayHudUI {
     this.root = doc?.getElementById("gameplay-hud") ?? null;
     this.pauseBtn = doc?.getElementById("btn-hud-pause") ?? null;
     this.soundBtn = doc?.getElementById("btn-hud-sound") ?? null;
+    this.hangarBtn = doc?.getElementById("btn-hud-hangar") ?? null;
+    this.foldBtn = doc?.getElementById("btn-hud-fold") ?? null;
+    this.repairBtn = doc?.getElementById("btn-hud-repair") ?? null;
 
     this.speedEl = doc?.getElementById("hud-speed") ?? null;
     this.speedBarEl = doc?.getElementById("hud-speed-bar") ?? null;
     this.sailAngleEl = doc?.getElementById("hud-sail-angle") ?? null;
     this.sailNeedleEl = doc?.getElementById("hud-sail-needle") ?? null;
     this.recommendedSailEl = doc?.getElementById("hud-recommended-sail") ?? null;
+    this.durabilityEl = doc?.getElementById("hud-durability") ?? null;
+    this.durabilityBarEl = doc?.getElementById("hud-durability-bar") ?? null;
+    this.sailStateEl = doc?.getElementById("hud-sail-state") ?? null;
     this.windEl = doc?.getElementById("hud-wind") ?? null;
     this.windBarEl = doc?.getElementById("hud-wind-bar") ?? null;
     this.windArrowEl = doc?.getElementById("hud-wind-arrow") ?? null;
@@ -56,6 +62,9 @@ export class GameplayHudUI {
   init() {
     this._bindEvent(this.pauseBtn, "click", () => this.callbacks.onPause?.());
     this._bindEvent(this.soundBtn, "click", () => this.callbacks.onToggleSound?.());
+    this._bindEvent(this.hangarBtn, "click", () => this.callbacks.onOpenHangar?.());
+    this._bindEvent(this.foldBtn, "click", () => this.callbacks.onToggleFold?.());
+    this._bindEvent(this.repairBtn, "click", () => this.callbacks.onFieldRepair?.());
 
     this._bindHoldButton(
       this.steerLeftBtn,
@@ -206,6 +215,32 @@ export class GameplayHudUI {
     }
     if (this.tackingModeEl && telemetry.tackingMode) {
       this.tackingModeEl.textContent = telemetry.tackingMode;
+    }
+
+    if (telemetry.sailIntegrityPct != null) {
+      const pct = clamp(Number(telemetry.sailIntegrityPct), 0, 100);
+      if (this.durabilityEl) {
+        this.durabilityEl.textContent = `${pct}%`;
+      }
+      if (this.durabilityBarEl) {
+        this.durabilityBarEl.style.width = `${pct}%`;
+        this.durabilityBarEl.dataset.low = String(pct < 35);
+      }
+      if (this.repairBtn) {
+        this.repairBtn.disabled = pct >= 100 || energy < 20;
+      }
+    }
+
+    if (typeof telemetry.sailDeployed === "boolean") {
+      if (this.sailStateEl) {
+        this.sailStateEl.textContent = telemetry.sailDeployed
+          ? "Deployed"
+          : "Folded";
+      }
+      if (this.foldBtn) {
+        this.foldBtn.textContent = telemetry.sailDeployed ? "Fold" : "Deploy";
+        this.foldBtn.setAttribute("aria-pressed", String(!telemetry.sailDeployed));
+      }
     }
   }
 

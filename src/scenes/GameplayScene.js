@@ -213,6 +213,10 @@ export class GameplayScene {
       this.environment.boundaryRadius * 0.85
     );
     this.beacons.beaconsCollected = Math.max(0, Number(snapshot.beaconsCollected ?? 0));
+    if (snapshot.sail) {
+      this.ship.sail.loadSnapshot(snapshot.sail);
+      this.ship.sailDeployment = this.ship.sail.isDeployed ? 1 : 0;
+    }
     this.navigator.restore(
       Number(snapshot.destinationIndex ?? 0),
       Number(snapshot.destinationsReached ?? 0),
@@ -245,7 +249,32 @@ export class GameplayScene {
       beaconsCollected: this.beacons.beaconsCollected,
       destinationIndex: this.navigator.destinationIndex,
       destinationsReached: this.navigator.destinationsReached,
+      sail: this.ship.sail.toSnapshot(),
     };
+  }
+
+  /**
+   * Toggle between deployed and folded sail states.
+   * @returns {boolean} New deployed state.
+   */
+  toggleSailDeployment() {
+    const deployed = this.ship.setSailDeployed();
+    this._emitHudState();
+    this.context?.events?.emit("sail:updated", this.ship.sail.toSnapshot());
+    return deployed;
+  }
+
+  /**
+   * Perform a quick energy-powered field repair of the sail.
+   * @returns {{ repaired: number, energySpent: number }}
+   */
+  repairSailField() {
+    const res = this.ship.repairSailWithEnergy();
+    if (res.repaired > 0) {
+      this._emitHudState();
+      this.context?.events?.emit("sail:repaired", res);
+    }
+    return res;
   }
 
   /**
@@ -332,6 +361,7 @@ export class GameplayScene {
     const envInteraction = this.environment.checkInteractions(this.ship);
     if (envInteraction.salvagedDebris > 0) {
       this.debrisSalvaged += envInteraction.salvagedDebris;
+      this.ship.sail.addCredits(envInteraction.salvagedDebris * 25);
       this.context?.events?.emit("debris:salvaged", {
         debrisSalvaged: this.debrisSalvaged,
       });
@@ -366,6 +396,7 @@ export class GameplayScene {
     // Navigation beacon capture & Target Destination progression.
     const beaconResult = this.beacons.update(dt, this.ship, this.solarWind.angle);
     if (beaconResult.collected) {
+      this.ship.sail.addCredits(15);
       this.context?.events?.emit("beacon:collected", {
         beaconsCollected: this.beacons.beaconsCollected,
       });
@@ -373,6 +404,7 @@ export class GameplayScene {
 
     const navResult = this.navigator.update(dt, this.ship);
     if (navResult.reached) {
+      this.ship.sail.addCredits(65);
       this.context?.events?.emit("destination:reached", {
         destination: navResult.destination,
         destinationsReached: this.navigator.destinationsReached,
@@ -402,6 +434,7 @@ export class GameplayScene {
       this.objectiveIndex < OBJECTIVES.length - 1
     ) {
       this.objectiveIndex += 1;
+      this.ship.sail.addCredits(50);
       this.context?.events?.emit("objective:completed", {
         completedIndex: this.objectiveIndex - 1,
         nextObjective: OBJECTIVES[this.objectiveIndex],
@@ -571,6 +604,12 @@ export class GameplayScene {
       tackingMode: guidance.tackingMode,
       recommendedSailAngleDeg: guidance.recommendedSailAngleDeg,
       destinationsReached: this.navigator.destinationsReached,
+      sailDeployed: this.ship.sail.isDeployed,
+      sailDurability: Math.round(this.ship.sail.durability),
+      sailMaxDurability: this.ship.sail.getMaxDurability(),
+      sailIntegrityPct: Math.round(this.ship.sail.getIntegrityRatio() * 100),
+      sailMaterialName: this.ship.sail.getMaterial().name,
+      sailCredits: this.ship.sail.credits,
     });
   }
 

@@ -160,6 +160,31 @@
 
           <div class="hud-top-actions">
             <button
+              id="btn-hud-fold"
+              class="icon-pill-btn"
+              type="button"
+              aria-pressed="false"
+              title="Fold / Deploy Sail (F)"
+            >
+              <span>Fold</span>
+            </button>
+            <button
+              id="btn-hud-repair"
+              class="icon-pill-btn"
+              type="button"
+              title="Field Repair using 20 Energy (R)"
+            >
+              <span>Repair</span>
+            </button>
+            <button
+              id="btn-hud-hangar"
+              class="icon-pill-btn"
+              type="button"
+              title="Sail Hangar & Upgrades (U)"
+            >
+              <span>Sail</span>
+            </button>
+            <button
               id="btn-hud-sound"
               class="icon-pill-btn"
               type="button"
@@ -201,9 +226,17 @@
 
             <div class="gauge-card gauge-card-sail">
               <div class="gauge-text-col">
-                <span class="gauge-label">Sail Angle</span>
+                <span class="gauge-label">
+                  Sail · <em id="hud-sail-state" class="sail-state-tag">Deployed</em>
+                </span>
                 <strong id="hud-sail-angle" class="gauge-value">+12°</strong>
                 <span id="hud-recommended-sail" class="gauge-sub">Opt: +0°</span>
+                <div class="sail-integrity-row">
+                  <span class="gauge-sub">Integrity <strong id="hud-durability">100%</strong></span>
+                  <div class="progress-track">
+                    <div id="hud-durability-bar" class="progress-fill progress-emerald"></div>
+                  </div>
+                </div>
               </div>
               <div class="sail-dial" aria-hidden="true">
                 <svg viewBox="0 0 44 44">
@@ -314,6 +347,9 @@
             <button id="btn-resume" class="menu-btn menu-btn-primary" type="button">
               Resume Flight
             </button>
+            <button id="btn-pause-hangar" class="menu-btn menu-btn-compact" type="button">
+              Sail Hangar &amp; Upgrades
+            </button>
             <div class="menu-secondary-row">
               <button id="btn-pause-settings" class="menu-btn menu-btn-compact" type="button">
                 Settings
@@ -333,6 +369,146 @@
             <button id="btn-main-menu" class="menu-btn menu-btn-ghost" type="button">
               Save &amp; Main Menu
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SAIL HANGAR & UPGRADES MODAL -->
+      <section
+        id="sail-hangar-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hangar-title"
+        hidden
+      >
+        <div class="modal-card hangar-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">SAIL MANAGEMENT &amp; UPGRADES</span>
+              <h2 id="hangar-title" class="modal-title">Sail Hangar</h2>
+            </div>
+            <div class="hangar-header-right">
+              <span id="hangar-credits" class="credits-badge">60 Cr</span>
+              <button
+                id="btn-close-hangar"
+                class="close-btn"
+                type="button"
+                aria-label="Close Sail Hangar"
+              >
+                ✕
+              </button>
+            </div>
+          </header>
+
+          <div class="modal-body hangar-body">
+            <div class="hangar-status-card">
+              <div class="hangar-status-top">
+                <div>
+                  <span class="gauge-label">Equipped Material</span>
+                  <strong id="hangar-material-name">Kapton Film</strong>
+                </div>
+                <div class="hangar-status-actions">
+                  <button id="btn-hangar-fold" class="hud-action-chip" type="button">
+                    Fold Sail (Deployed)
+                  </button>
+                  <button id="btn-hangar-repair" class="hud-action-chip" type="button">
+                    Integrity 100%
+                  </button>
+                </div>
+              </div>
+              <div class="hangar-durability-row">
+                <span>Durability <strong id="hangar-durability">100 / 100 (100%)</strong></span>
+                <div class="progress-track">
+                  <div id="hangar-durability-bar" class="progress-fill progress-emerald"></div>
+                </div>
+              </div>
+              <label class="setting-row">
+                <span>Sail Trim Angle <strong id="hangar-sail-angle-value">+12°</strong></span>
+                <input
+                  id="hangar-sail-angle"
+                  type="range"
+                  min="-80"
+                  max="80"
+                  value="12"
+                />
+              </label>
+            </div>
+
+            <div class="hangar-section">
+              <h3 class="hangar-section-title">Sail Materials</h3>
+              <div class="hangar-grid">
+                <div class="hangar-item">
+                  <div>
+                    <strong>Kapton Film</strong>
+                    <small>Balanced baseline · 100 Dur · 100% Eff</small>
+                  </div>
+                  <button id="btn-material-kapton" class="hud-action-chip" type="button">
+                    Equipped
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Aluminized Mylar</strong>
+                    <small>Agile mirror · 92 Dur · 114% Eff · +20% Resp</small>
+                  </div>
+                  <button id="btn-material-mylar" class="hud-action-chip" type="button">
+                    Unlock (80 Cr)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Carbon-Graphene Mesh</strong>
+                    <small>Armored weave · 155 Dur · +48% Resist</small>
+                  </div>
+                  <button id="btn-material-graphene" class="hud-action-chip" type="button">
+                    Unlock (130 Cr)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Photonic Crystal Array</strong>
+                    <small>Peak array · 135 Dur · 126% Eff · +34% Resp</small>
+                  </div>
+                  <button id="btn-material-photonic" class="hud-action-chip" type="button">
+                    Unlock (210 Cr)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hangar-section">
+              <h3 class="hangar-section-title">Performance Upgrades</h3>
+              <div class="hangar-grid">
+                <div class="hangar-item">
+                  <div>
+                    <strong>Sail Strength <em id="upgrade-strength-level">Lv 1/4</em></strong>
+                    <small>+25 Max Durability &amp; +16% Impact Resistance</small>
+                  </div>
+                  <button id="btn-upgrade-strength" class="hud-action-chip" type="button">
+                    Upgrade (45 Cr)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Gimbal Responsiveness <em id="upgrade-responsiveness-level">Lv 1/4</em></strong>
+                    <small>+18% Trim Speed &amp; +10% Ship Turn Torque</small>
+                  </div>
+                  <button id="btn-upgrade-responsiveness" class="hud-action-chip" type="button">
+                    Upgrade (45 Cr)
+                  </button>
+                </div>
+                <div class="hangar-item">
+                  <div>
+                    <strong>Solar Wind Efficiency <em id="upgrade-efficiency-level">Lv 1/4</em></strong>
+                    <small>+12% Photon Thrust &amp; Energy Capture</small>
+                  </div>
+                  <button id="btn-upgrade-efficiency" class="hud-action-chip" type="button">
+                    Upgrade (50 Cr)
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

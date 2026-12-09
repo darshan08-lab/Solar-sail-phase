@@ -70,11 +70,17 @@ function createMockDomEnv() {
     "gameplay-hud",
     "btn-hud-pause",
     "btn-hud-sound",
+    "btn-hud-hangar",
+    "btn-hud-fold",
+    "btn-hud-repair",
     "hud-speed",
     "hud-speed-bar",
     "hud-sail-angle",
     "hud-sail-needle",
     "hud-recommended-sail",
+    "hud-durability",
+    "hud-durability-bar",
+    "hud-sail-state",
     "hud-wind",
     "hud-wind-bar",
     "hud-wind-arrow",
@@ -96,6 +102,7 @@ function createMockDomEnv() {
     "btn-boost",
     "pause-screen",
     "btn-resume",
+    "btn-pause-hangar",
     "btn-pause-settings",
     "btn-pause-how-to-play",
     "btn-pause-sound",
@@ -119,6 +126,26 @@ function createMockDomEnv() {
     "setting-quality",
     "setting-reduced-motion",
     "setting-touch-controls",
+    "sail-hangar-modal",
+    "btn-close-hangar",
+    "hangar-credits",
+    "hangar-material-name",
+    "hangar-durability",
+    "hangar-durability-bar",
+    "btn-hangar-fold",
+    "btn-hangar-repair",
+    "hangar-sail-angle",
+    "hangar-sail-angle-value",
+    "btn-material-kapton",
+    "btn-material-mylar",
+    "btn-material-graphene",
+    "btn-material-photonic",
+    "btn-upgrade-strength",
+    "btn-upgrade-responsiveness",
+    "btn-upgrade-efficiency",
+    "upgrade-strength-level",
+    "upgrade-responsiveness-level",
+    "upgrade-efficiency-level",
   ];
 
   const elements = new Map();
@@ -168,11 +195,17 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "gameplay-hud",
     "btn-hud-pause",
     "btn-hud-sound",
+    "btn-hud-hangar",
+    "btn-hud-fold",
+    "btn-hud-repair",
     "hud-speed",
     "hud-speed-bar",
     "hud-sail-angle",
     "hud-sail-needle",
     "hud-recommended-sail",
+    "hud-durability",
+    "hud-durability-bar",
+    "hud-sail-state",
     "hud-wind",
     "hud-wind-bar",
     "hud-wind-arrow",
@@ -194,6 +227,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-boost",
     "pause-screen",
     "btn-resume",
+    "btn-pause-hangar",
     "btn-pause-settings",
     "btn-pause-how-to-play",
     "btn-pause-sound",
@@ -214,6 +248,26 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "setting-quality",
     "setting-reduced-motion",
     "setting-touch-controls",
+    "sail-hangar-modal",
+    "btn-close-hangar",
+    "hangar-credits",
+    "hangar-material-name",
+    "hangar-durability",
+    "hangar-durability-bar",
+    "btn-hangar-fold",
+    "btn-hangar-repair",
+    "hangar-sail-angle",
+    "hangar-sail-angle-value",
+    "btn-material-kapton",
+    "btn-material-mylar",
+    "btn-material-graphene",
+    "btn-material-photonic",
+    "btn-upgrade-strength",
+    "btn-upgrade-responsiveness",
+    "btn-upgrade-efficiency",
+    "upgrade-strength-level",
+    "upgrade-responsiveness-level",
+    "upgrade-efficiency-level",
   ];
 
   for (const id of requiredIds) {
@@ -343,6 +397,22 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   gameplayScene.update(0.05, {});
   assert.equal(gameplayScene.ship.isBraking, true);
   elements.get("btn-brake").dispatch("pointerup");
+
+  // Fold/Deploy and Hangar UI interactions during gameplay.
+  elements.get("btn-hud-fold").dispatch("click");
+  assert.equal(gameplayScene.ship.sail.isDeployed, false);
+  assert.equal(elements.get("hud-sail-state").textContent, "Folded");
+  elements.get("btn-hud-fold").dispatch("click");
+  assert.equal(gameplayScene.ship.sail.isDeployed, true);
+
+  elements.get("btn-hud-hangar").dispatch("click");
+  assert.equal(elements.get("sail-hangar-modal").hidden, false);
+  assert.equal(game.isPaused, true);
+  elements.get("btn-upgrade-efficiency").dispatch("click");
+  assert.equal(gameplayScene.ship.sail.efficiencyLevel, 2);
+  elements.get("btn-close-hangar").dispatch("click");
+  assert.equal(elements.get("sail-hangar-modal").hidden, true);
+  assert.equal(game.isPaused, false);
 
   // Pause via HUD Pause button.
   elements.get("btn-hud-pause").dispatch("click");

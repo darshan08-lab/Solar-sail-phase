@@ -19,6 +19,7 @@ export class PauseMenuUI {
 
     this.root = doc?.getElementById("pause-screen") ?? null;
     this.resumeBtn = doc?.getElementById("btn-resume") ?? null;
+    this.hangarBtn = doc?.getElementById("btn-pause-hangar") ?? null;
     this.settingsBtn = doc?.getElementById("btn-pause-settings") ?? null;
     this.howToPlayBtn = doc?.getElementById("btn-pause-how-to-play") ?? null;
     this.soundBtn = doc?.getElementById("btn-pause-sound") ?? null;
@@ -37,6 +38,7 @@ export class PauseMenuUI {
    */
   init() {
     this._bindClick(this.resumeBtn, () => this.callbacks.onResume?.());
+    this._bindClick(this.hangarBtn, () => this.callbacks.onOpenHangar?.());
     this._bindClick(this.settingsBtn, () => this.callbacks.onSettings?.());
     this._bindClick(this.howToPlayBtn, () => this.callbacks.onHowToPlay?.());
     this._bindClick(this.soundBtn, () => this.callbacks.onToggleSound?.());
