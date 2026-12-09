@@ -1,0 +1,10 @@
+{
+  "name": "solar-sail",
+  "version": "0.1.0",
+  "description": "Phase 1 foundation for the 2D HTML5 Canvas game Solar Sail.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js"
+  }
+}

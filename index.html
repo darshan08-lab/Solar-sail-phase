@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar Sail</title>
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <div id="game-container" class="game-container">
+      <canvas
+        id="game-canvas"
+        class="game-canvas"
+        aria-label="Solar Sail game canvas"
+      ></canvas>
+
+      <div id="hud-overlay" class="hud-overlay" aria-live="polite">
+        <header class="hud-header">
+          <div class="brand-badge">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-title">SOLAR SAIL</span>
+          </div>
+          <div class="hud-controls">
+            <button
+              id="toggle-telemetry-btn"
+              class="hud-button"
+              type="button"
+              title="Toggle Telemetry (H)"
+            >
+              HUD
+            </button>
+            <button
+              id="toggle-pause-btn"
+              class="hud-button"
+              type="button"
+              title="Pause / Resume (P)"
+            >
+              Pause
+            </button>
+          </div>
+        </header>
+
+        <aside id="telemetry-panel" class="telemetry-panel" hidden>
+          <div class="telemetry-row">
+            <span>FPS</span>
+            <strong id="telemetry-fps">--</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>Viewport</span>
+            <strong id="telemetry-viewport">--</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>DPR</span>
+            <strong id="telemetry-dpr">--</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>State</span>
+            <strong id="telemetry-state">Running</strong>
+          </div>
+        </aside>
+
+        <div id="pause-banner" class="pause-banner" hidden>
+          <span>PAUSED</span>
+          <small>Press P or click Resume to continue</small>
+        </div>
+      </div>
+
+      <noscript>
+        <div class="noscript-notice">
+          Solar Sail requires JavaScript enabled to render the HTML5 Canvas.
+        </div>
+      </noscript>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
