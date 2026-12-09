@@ -3,6 +3,7 @@ import { GameplayHudUI } from "./GameplayHudUI.js";
 import { PauseMenuUI } from "./PauseMenuUI.js";
 import { ModalManager } from "./ModalManager.js";
 import { SailManagerUI } from "./SailManagerUI.js";
+import { MissionsModalUI } from "./MissionsModalUI.js";
 
 /**
  * Top-level UI router coordinating Main Menu, Gameplay HUD, Pause Screen, and Modals.
@@ -46,6 +47,7 @@ export class UIManager {
       onPause: () => this.pauseGame(),
       onToggleSound: () => this.toggleSound(),
       onOpenHangar: () => this.openSailHangar(),
+      onOpenMissions: () => this.openMissionsModal(),
       onToggleFold: () => {
         this.gameplayScene.toggleSailDeployment();
         this.audio.playUiClick();
@@ -88,6 +90,12 @@ export class UIManager {
       },
     });
 
+    this.missionsModal = new MissionsModalUI({
+      doc: this.doc,
+      gameplayScene: this.gameplayScene,
+      onClose: () => this.closeMissionsModal(),
+    });
+
     this.modals = new ModalManager({
       doc: this.doc,
       initialSettings: this.settings,
@@ -108,6 +116,10 @@ export class UIManager {
         return;
       }
       if (event.code === "Escape") {
+        if (this.missionsModal.isOpen()) {
+          this.missionsModal.close();
+          return;
+        }
         if (this.sailHangar.isOpen()) {
           this.sailHangar.close();
           return;
@@ -122,7 +134,7 @@ export class UIManager {
           this.resumeGame();
         }
       } else if (event.code === "KeyP") {
-        if (this.modals.isOpen() || this.sailHangar.isOpen()) {
+        if (this.modals.isOpen() || this.sailHangar.isOpen() || this.missionsModal.isOpen()) {
           return;
         }
         if (this.mode === "playing") {
@@ -130,10 +142,10 @@ export class UIManager {
         } else if (this.mode === "paused") {
           this.resumeGame();
         }
-      } else if (event.code === "KeyF" && this.mode === "playing" && !this.sailHangar.isOpen()) {
+      } else if (event.code === "KeyF" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
         this.gameplayScene.toggleSailDeployment();
         this.audio.playUiClick();
-      } else if (event.code === "KeyR" && this.mode === "playing" && !this.sailHangar.isOpen()) {
+      } else if (event.code === "KeyR" && this.mode === "playing" && !this.sailHangar.isOpen() && !this.missionsModal.isOpen()) {
         const res = this.gameplayScene.repairSailField();
         if (res.repaired > 0) {
           this.audio.playObjectiveComplete();
@@ -143,6 +155,12 @@ export class UIManager {
           this.sailHangar.close();
         } else if (this.mode === "playing" || this.mode === "paused") {
           this.openSailHangar();
+        }
+      } else if (event.code === "KeyM") {
+        if (this.missionsModal.isOpen()) {
+          this.missionsModal.close();
+        } else if (this.mode === "playing" || this.mode === "paused") {
+          this.openMissionsModal();
         }
       }
     };
@@ -157,6 +175,10 @@ export class UIManager {
     this.pauseMenu.init();
     this.modals.init();
     this.sailHangar.init();
+    this.missionsModal.init();
+    this.modals.close(false);
+    this.sailHangar.close(false);
+    this.missionsModal.close(false);
 
     this.applySettings(this.settings);
     this.refreshSavedRunState();
@@ -189,6 +211,16 @@ export class UIManager {
       }),
       events.on("debris:salvaged", () => {
         this.audio.playUiClick();
+      }),
+      events.on("mission:completed", () => {
+        this.audio.playObjectiveComplete();
+        this.saveCurrentRun();
+      }),
+      events.on("mission:data_collected", () => {
+        this.audio.playUiClick();
+      }),
+      events.on("mission:checkpoint_passed", () => {
+        this.audio.playObjectiveComplete();
       }),
       events.on("passage:cleared", () => {
         this.audio.playObjectiveComplete();
@@ -302,6 +334,7 @@ export class UIManager {
   openSailHangar() {
     this.audio.playUiClick();
     this.modals.close(false);
+    this.missionsModal.close(false);
     this._hangarReturnMode = this.mode;
     if (this.mode === "playing") {
       this.game.pause();
@@ -317,6 +350,36 @@ export class UIManager {
   closeSailHangar() {
     this.audio.playUiClick();
     this.sailHangar.close(false);
+    if (this._hangarReturnMode === "playing") {
+      this.game.resume();
+    } else if (this._hangarReturnMode === "paused") {
+      this.pauseMenu.setVisible(true);
+    }
+    this._hangarReturnMode = null;
+  }
+
+  /**
+   * Open the Missions Log modal, pausing active flight.
+   */
+  openMissionsModal() {
+    this.audio.playUiClick();
+    this.modals.close(false);
+    this.sailHangar.close(false);
+    this._hangarReturnMode = this.mode;
+    if (this.mode === "playing") {
+      this.game.pause();
+    } else if (this.mode === "paused") {
+      this.pauseMenu.setVisible(false);
+    }
+    this.missionsModal.open();
+  }
+
+  /**
+   * Close the Missions Log modal and restore previous gameplay or pause state.
+   */
+  closeMissionsModal() {
+    this.audio.playUiClick();
+    this.missionsModal.close(false);
     if (this._hangarReturnMode === "playing") {
       this.game.resume();
     } else if (this._hangarReturnMode === "paused") {
@@ -416,6 +479,7 @@ export class UIManager {
     this.pauseMenu.destroy();
     this.modals.destroy();
     this.sailHangar.destroy();
+    this.missionsModal.destroy();
   }
 
   _setMode(mode) {

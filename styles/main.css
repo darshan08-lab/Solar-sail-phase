@@ -400,6 +400,98 @@ body {
   color: var(--accent-solar);
 }
 
+.mission-hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  margin-top: 0.15rem;
+}
+
+.mission-hud-title {
+  color: var(--accent-emerald);
+  font-weight: 650;
+}
+
+.mission-hud-progress {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-toast {
+  align-self: center;
+  padding: 0.48rem 1rem;
+  border-radius: 999px;
+  background: rgba(16, 68, 52, 0.88);
+  border: 1px solid rgba(94, 227, 161, 0.65);
+  color: #dffef0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(8px);
+}
+
+.missions-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.mission-list-item {
+  padding: 0.72rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(6, 12, 28, 0.6);
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.mission-list-item[data-status="active"] {
+  border-color: rgba(94, 227, 161, 0.55);
+  background: rgba(14, 42, 40, 0.56);
+}
+
+.mission-list-item[data-status="completed"] {
+  opacity: 0.78;
+}
+
+.mission-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mission-list-item p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mission-list-item small {
+  font-size: 0.74rem;
+  color: var(--accent-solar);
+}
+
+.mission-status-badge {
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(148, 197, 255, 0.16);
+  color: var(--text-muted);
+}
+
+.mission-status-badge[data-status="active"] {
+  background: rgba(94, 227, 161, 0.22);
+  color: var(--accent-emerald);
+}
+
+.mission-status-badge[data-status="completed"] {
+  background: rgba(255, 212, 121, 0.2);
+  color: var(--accent-solar);
+}
+
 .hud-top-actions {
   display: flex;
   flex-wrap: wrap;

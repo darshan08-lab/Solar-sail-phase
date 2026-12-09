@@ -6,6 +6,7 @@ import { AsteroidField } from "../world/AsteroidField.js";
 import { NavigationBeacons } from "../world/NavigationBeacons.js";
 import { SpaceHazards } from "../world/SpaceHazards.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
+import { MissionSystem } from "../missions/MissionSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -27,6 +28,7 @@ export class GameplayScene {
     this.hazards = new SpaceHazards();
     this.beacons = new NavigationBeacons();
     this.navigator = new SolarWindNavigator();
+    this.missions = new MissionSystem();
 
     this.context = null;
     this.time = 0;
@@ -50,6 +52,10 @@ export class GameplayScene {
     this.passagesCleared = 0;
     this.nearBoundary = false;
     this._recoveryBannerTimer = 0;
+    this._missionToastTimer = 0;
+    this._missionToastText = "";
+    this._missionProgress = 0;
+    this._missionProgressLabel = "";
 
     this._hudEmitTimer = 0;
     this._touchTurn = 0;
@@ -160,6 +166,7 @@ export class GameplayScene {
       this.environment.boundaryRadius * 0.85
     );
     this.navigator.reset(this.ship.x, this.ship.y);
+    this.missions.reset(this.ship.x, this.ship.y, this.solarWind.angle);
     this.camera = { x: this.ship.x, y: this.ship.y, shake: 0 };
     this.distanceTravelled = 0;
     this.objectiveIndex = 0;
@@ -168,6 +175,14 @@ export class GameplayScene {
     this.passagesCleared = 0;
     this.nearBoundary = false;
     this._recoveryBannerTimer = 0;
+    this._missionToastTimer = 0;
+    this._missionToastText = "";
+    this._missionProgress = 0;
+    this._missionProgressLabel = "";
+    this._missionToastTimer = 0;
+    this._missionToastText = "";
+    this._missionProgress = 0;
+    this._missionProgressLabel = "";
     this._touchTurn = 0;
     this._touchBoost = false;
     this._touchBrake = false;
@@ -233,6 +248,16 @@ export class GameplayScene {
       this.ship.x,
       this.ship.y
     );
+    if (snapshot.missions) {
+      this.missions.loadSnapshot(
+        snapshot.missions,
+        this.ship.x,
+        this.ship.y,
+        this.solarWind.angle
+      );
+    } else {
+      this.missions.reset(this.ship.x, this.ship.y, this.solarWind.angle);
+    }
     this._emitHudState();
   }
 
@@ -262,6 +287,7 @@ export class GameplayScene {
       destinationIndex: this.navigator.destinationIndex,
       destinationsReached: this.navigator.destinationsReached,
       sail: this.ship.sail.toSnapshot(),
+      missions: this.missions.toSnapshot(),
     };
   }
 
@@ -344,6 +370,7 @@ export class GameplayScene {
     this.hazards.update(dt);
     this.starfield.update(dt, input);
     this._recoveryBannerTimer = Math.max(0, this._recoveryBannerTimer - dt);
+    this._missionToastTimer = Math.max(0, this._missionToastTimer - dt);
 
     if (!this._manualWindOverride) {
       const windSample = this.environment.sampleSolarWind(this.ship.x, this.ship.y);
@@ -422,8 +449,10 @@ export class GameplayScene {
     // Asteroid drift & collision detection.
     this.asteroids.update(dt, this.ship.x, this.ship.y);
     const impacts = this.asteroids.checkCollisions(this.ship);
+    let hadAsteroidCollision = false;
     for (const impact of impacts) {
       if (impact.triggeredImpact) {
+        hadAsteroidCollision = true;
         this.collisionCount += 1;
         this.camera.shake = this._reducedMotion ? 0 : 7;
         this.context?.events?.emit("ship:collision", {
@@ -467,7 +496,40 @@ export class GameplayScene {
 
     // Distance travelled derived from world movement magnitude.
     const movedDist = Math.hypot(this.ship.x - prevX, this.ship.y - prevY);
-    this.distanceTravelled += movedDist * 3.8;
+    const movedKm = movedDist * 3.8;
+    this.distanceTravelled += movedKm;
+
+    // Advance Mission & Objective System.
+    const missionRes = this.missions.update(dt, {
+      ship: this.ship,
+      environment: this.environment,
+      solarWind: this.solarWind,
+      movedDistanceKm: hadAsteroidCollision ? 0 : movedKm,
+    });
+    if (hadAsteroidCollision) {
+      this.missions.onAsteroidCollision();
+    }
+    this._missionProgress = missionRes.progress;
+    this._missionProgressLabel = missionRes.progressLabel;
+
+    if (missionRes.dataCollected) {
+      this.context?.events?.emit("mission:data_collected", {
+        count: this.missions.dataCollectedCount,
+      });
+    }
+    if (missionRes.checkpointPassed) {
+      this.context?.events?.emit("mission:checkpoint_passed", {
+        count: this.missions.checkpointsPassed,
+      });
+    }
+    if (missionRes.completedMission) {
+      this._missionToastTimer = 3.8;
+      this._missionToastText = `${missionRes.completedMission.title} (${missionRes.completedMission.rewardSummary})`;
+      this.context?.events?.emit("mission:completed", {
+        mission: missionRes.completedMission,
+        completedCount: this.missions.completedIds.size,
+      });
+    }
 
     // Smooth camera follow with velocity look-ahead.
     const lookAheadX = this.ship.vx * 0.35;
@@ -536,6 +598,15 @@ export class GameplayScene {
     this.hazards.render(ctx, renderCam, viewport);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.missions.render(
+      ctx,
+      renderCam,
+      viewport,
+      this.ship,
+      this.environment,
+      this.solarWind,
+      this._reducedMotion
+    );
     this.beacons.render(ctx, renderCam, viewport, this._reducedMotion);
     this.asteroids.render(ctx, renderCam, viewport);
     this.ship.render(ctx, renderCam, viewport, this.solarWind, this._reducedMotion);
@@ -629,6 +700,7 @@ export class GameplayScene {
     const progress = clamp((this.distanceTravelled - prevTarget) / span, 0, 1);
 
     const guidance = this.navigator.computeGuidance(this.ship, this.solarWind);
+    const activeMission = this.missions.getCurrentMission();
 
     this.context?.events?.emit("hud:update", {
       shipSpeed: this.ship.getSpeed(),
@@ -666,6 +738,17 @@ export class GameplayScene {
       activeHazard: this.ship.activeHazardName,
       recoveryNotice: this._recoveryBannerTimer > 0,
       passagesCleared: this.passagesCleared,
+      missionTitle: this.missions.allCompleted
+        ? "All Missions Complete"
+        : activeMission.title,
+      missionDescription: activeMission.description,
+      missionNumber: Math.min(this.missions.missionIndex + 1, 6),
+      missionTotal: 6,
+      missionProgress: this._missionProgress,
+      missionProgressLabel:
+        this._missionProgressLabel || activeMission.description,
+      missionToast: this._missionToastTimer > 0 ? this._missionToastText : null,
+      missionsCompletedCount: this.missions.completedIds.size,
     });
   }
 

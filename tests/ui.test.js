@@ -71,6 +71,7 @@ function createMockDomEnv() {
     "btn-hud-pause",
     "btn-hud-sound",
     "btn-hud-hangar",
+    "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
     "hud-speed",
@@ -96,6 +97,10 @@ function createMockDomEnv() {
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
+    "hud-mission-title",
+    "hud-mission-progress",
+    "hud-mission-bar",
+    "hud-mission-toast",
     "hud-destination",
     "hud-tacking-mode",
     "touch-controls",
@@ -149,6 +154,10 @@ function createMockDomEnv() {
     "upgrade-strength-level",
     "upgrade-responsiveness-level",
     "upgrade-efficiency-level",
+    "missions-modal",
+    "btn-close-missions",
+    "missions-list",
+    "missions-completed-summary",
   ];
 
   const elements = new Map();
@@ -199,6 +208,7 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "btn-hud-pause",
     "btn-hud-sound",
     "btn-hud-hangar",
+    "btn-hud-missions",
     "btn-hud-fold",
     "btn-hud-repair",
     "hud-speed",
@@ -224,6 +234,10 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "hud-objective-title",
     "hud-objective-target",
     "hud-objective-bar",
+    "hud-mission-title",
+    "hud-mission-progress",
+    "hud-mission-bar",
+    "hud-mission-toast",
     "hud-destination",
     "hud-tacking-mode",
     "touch-controls",
@@ -274,6 +288,10 @@ test("index.html contains all required DOM element IDs for Menu, HUD, Pause, and
     "upgrade-strength-level",
     "upgrade-responsiveness-level",
     "upgrade-efficiency-level",
+    "missions-modal",
+    "btn-close-missions",
+    "missions-list",
+    "missions-completed-summary",
   ];
 
   for (const id of requiredIds) {
@@ -390,6 +408,8 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.equal(elements.get("hud-boundary-alert").hidden, true);
   assert.ok(elements.get("hud-region").textContent.length > 0);
   assert.equal(elements.get("hud-objective-title").textContent, "Catch the Solar Wind");
+  assert.ok(elements.get("hud-mission-title").textContent.includes("Planetary Reconnaissance"));
+  assert.equal(elements.get("hud-mission-toast").hidden, true);
 
   // Touch flight controls steer, boost, and brake live gameplay state.
   const preTouchRot = gameplayScene.ship.rotation;
@@ -420,6 +440,15 @@ test("UIManager wires Main Menu, Gameplay HUD, Pause/Resume, Modals, Sound, and 
   assert.equal(gameplayScene.ship.sail.efficiencyLevel, 2);
   elements.get("btn-close-hangar").dispatch("click");
   assert.equal(elements.get("sail-hangar-modal").hidden, true);
+  assert.equal(game.isPaused, false);
+
+  // Open and close Missions modal via HUD button.
+  elements.get("btn-hud-missions").dispatch("click");
+  assert.equal(elements.get("missions-modal").hidden, false);
+  assert.equal(game.isPaused, true);
+  assert.equal(elements.get("missions-completed-summary").textContent, "0 / 6 Completed");
+  elements.get("btn-close-missions").dispatch("click");
+  assert.equal(elements.get("missions-modal").hidden, true);
   assert.equal(game.isPaused, false);
 
   // Pause via HUD Pause button.

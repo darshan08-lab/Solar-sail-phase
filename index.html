@@ -152,6 +152,13 @@
             <div class="progress-track">
               <div id="hud-objective-bar" class="progress-fill progress-solar"></div>
             </div>
+            <div class="mission-hud-row">
+              <span id="hud-mission-title" class="mission-hud-title">M1/6: Planetary Reconnaissance</span>
+              <span id="hud-mission-progress" class="mission-hud-progress">Approach Aurelia</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-mission-bar" class="progress-fill progress-emerald"></div>
+            </div>
             <div class="nav-subrow">
               <span id="hud-destination" class="nav-dest">Solis Relay Alpha</span>
               <span id="hud-tacking-mode" class="nav-tack">Crosswind Tack</span>
@@ -159,6 +166,14 @@
           </div>
 
           <div class="hud-top-actions">
+            <button
+              id="btn-hud-missions"
+              class="icon-pill-btn"
+              type="button"
+              title="Missions Log (M)"
+            >
+              <span>Missions</span>
+            </button>
             <button
               id="btn-hud-fold"
               class="icon-pill-btn"
@@ -292,6 +307,10 @@
             </div>
           </div>
 
+          <div id="hud-mission-toast" class="mission-toast" hidden>
+            MISSION COMPLETE
+          </div>
+
           <div id="hud-hazard-alert" class="hazard-alert" hidden>
             HAZARD DETECTED
           </div>
@@ -380,6 +399,37 @@
               Save &amp; Main Menu
             </button>
           </div>
+        </div>
+      </section>
+
+      <!-- MISSIONS LOG MODAL -->
+      <section
+        id="missions-modal"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="missions-title"
+        hidden
+      >
+        <div class="modal-card hangar-card">
+          <header class="modal-header">
+            <div>
+              <span class="modal-eyebrow">EXPEDITION CONTRACTS</span>
+              <h2 id="missions-title" class="modal-title">Missions</h2>
+            </div>
+            <div class="hangar-header-right">
+              <span id="missions-completed-summary" class="credits-badge">0 / 6 Completed</span>
+              <button
+                id="btn-close-missions"
+                class="close-btn"
+                type="button"
+                aria-label="Close Missions"
+              >
+                ✕
+              </button>
+            </div>
+          </header>
+          <div id="missions-list" class="modal-body missions-list"></div>
         </div>
       </section>
 

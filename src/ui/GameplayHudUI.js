@@ -21,6 +21,7 @@ export class GameplayHudUI {
     this.pauseBtn = doc?.getElementById("btn-hud-pause") ?? null;
     this.soundBtn = doc?.getElementById("btn-hud-sound") ?? null;
     this.hangarBtn = doc?.getElementById("btn-hud-hangar") ?? null;
+    this.missionsBtn = doc?.getElementById("btn-hud-missions") ?? null;
     this.foldBtn = doc?.getElementById("btn-hud-fold") ?? null;
     this.repairBtn = doc?.getElementById("btn-hud-repair") ?? null;
 
@@ -47,6 +48,10 @@ export class GameplayHudUI {
     this.objectiveTitleEl = doc?.getElementById("hud-objective-title") ?? null;
     this.objectiveTargetEl = doc?.getElementById("hud-objective-target") ?? null;
     this.objectiveBarEl = doc?.getElementById("hud-objective-bar") ?? null;
+    this.missionTitleEl = doc?.getElementById("hud-mission-title") ?? null;
+    this.missionProgressEl = doc?.getElementById("hud-mission-progress") ?? null;
+    this.missionBarEl = doc?.getElementById("hud-mission-bar") ?? null;
+    this.missionToastEl = doc?.getElementById("hud-mission-toast") ?? null;
     this.destinationEl = doc?.getElementById("hud-destination") ?? null;
     this.tackingModeEl = doc?.getElementById("hud-tacking-mode") ?? null;
 
@@ -66,6 +71,7 @@ export class GameplayHudUI {
     this._bindEvent(this.pauseBtn, "click", () => this.callbacks.onPause?.());
     this._bindEvent(this.soundBtn, "click", () => this.callbacks.onToggleSound?.());
     this._bindEvent(this.hangarBtn, "click", () => this.callbacks.onOpenHangar?.());
+    this._bindEvent(this.missionsBtn, "click", () => this.callbacks.onOpenMissions?.());
     this._bindEvent(this.foldBtn, "click", () => this.callbacks.onToggleFold?.());
     this._bindEvent(this.repairBtn, "click", () => this.callbacks.onFieldRepair?.());
 
@@ -211,6 +217,27 @@ export class GameplayHudUI {
     }
     if (this.objectiveBarEl) {
       this.objectiveBarEl.style.width = `${Math.round(progress * 100)}%`;
+    }
+    if (this.missionTitleEl && telemetry.missionTitle) {
+      this.missionTitleEl.textContent = `M${telemetry.missionNumber ?? 1}/${
+        telemetry.missionTotal ?? 6
+      }: ${telemetry.missionTitle}`;
+    }
+    if (this.missionProgressEl && telemetry.missionProgressLabel) {
+      this.missionProgressEl.textContent = telemetry.missionProgressLabel;
+    }
+    if (this.missionBarEl && telemetry.missionProgress != null) {
+      this.missionBarEl.style.width = `${Math.round(
+        clamp(Number(telemetry.missionProgress), 0, 1) * 100
+      )}%`;
+    }
+    if (this.missionToastEl) {
+      if (telemetry.missionToast) {
+        this.missionToastEl.textContent = `MISSION COMPLETE: ${telemetry.missionToast}`;
+        this.missionToastEl.hidden = false;
+      } else {
+        this.missionToastEl.hidden = true;
+      }
     }
     if (this.destinationEl && telemetry.destinationName) {
       const distKm = Number(telemetry.destinationDistanceKm ?? 0).toLocaleString();
