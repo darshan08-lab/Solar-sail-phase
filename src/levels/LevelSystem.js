@@ -679,6 +679,44 @@ export const LEVEL_DEFINITIONS = Object.freeze([
       summary: "+820 Cr · +38 Research · +32 Nav · +2 Kits · +1,050 XP",
     },
   },
+  {
+    index: 21,
+    id: "pulsar_escape",
+    name: "The Pulsar Escape",
+    subtitle: "Time safe-zone sprints between sweeping pulsar energy beams",
+    difficulty: 22,
+    alwaysUnlocked: true,
+    stageTag: "Phase 27 · Level 4",
+    description:
+      "Read Vela Pulsar X-1's periodic beam sweeps, shelter inside shielded Safe Zones, re-trim your solar sail between beam strikes, and reach the Pulsar Escape Beacon before energy danger peaks.",
+    startPos: { x: -340, y: 120, vx: 16, vy: -8, rotation: -0.42, sailAngle: 10 },
+    asteroidCount: 10,
+    baseWind: { angle: -0.42, strength: 1.42 },
+    weatherMode: "standard",
+    pulsarEscape: {
+      sectorName: "Vela Pulsar Sector",
+      pulsarX: 240,
+      pulsarY: -180,
+      timeLimit: 76,
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 1120, y: -460, radius: 80, label: "Pulsar Escape Beacon" },
+      minDistanceKm: 1150,
+    },
+    rewards: {
+      credits: 880,
+      xp: 1100,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 30,
+        researchData: 42,
+        repairMaterials: 26,
+        navigationComponents: 34,
+      },
+      summary: "+880 Cr · +42 Research · +34 Nav · +2 Kits · +1,100 XP",
+    },
+  },
 ]);
 
 /**
