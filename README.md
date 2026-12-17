@@ -27,6 +27,7 @@ A 2D HTML5 Canvas space exploration and physics game where you pilot an interste
   18. **The Galactic Gateway** (`src/world/GalacticGatewaySystem.js`) — Clear 4 sequential rotating Energy Gates across high-velocity cosmic wind streams, kinetic spinners, and unstable fields to enter the Final Portal
   19. **The Quantum Tunnel** (`src/world/QuantumTunnelSystem.js`) — Navigate narrow glowing conduit walls, phasing moving barriers, and unstable gravity bends to activate 3 Energy Checkpoints before tunnel collapse
   20. **The Crystal Nebula** (`src/world/CrystalNebulaSystem.js`) — Steer via prism-reflected solar wind currents around rotating crystal shards and collect 5 rare Energy Crystals
+  21. **The Planetary Slingshot** (`src/world/PlanetarySlingshotSystem.js`) — Harness escalating planetary gravity fields around orbiting moons for tangential slingshot speed across 3 orbital arcs
 - **Playable Side Missions (`src/missions/MissionSystem.js`)**:
   1. *Planetary Reconnaissance*
   2. *Wind Stream Mastery*

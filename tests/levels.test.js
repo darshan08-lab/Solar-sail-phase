@@ -6,12 +6,12 @@ import { GameplayScene } from "../src/scenes/GameplayScene.js";
 import { EventBus } from "../src/engine/EventBus.js";
 import { createMockContext } from "./test-helpers.js";
 
-test("LevelSystem preserves all 8 campaign levels and adds Phase 16-25 expansion levels", () => {
+test("LevelSystem preserves all 8 campaign levels and adds Phase 16-26 expansion levels", () => {
   const sys = new LevelSystem();
-  assert.equal(LEVEL_DEFINITIONS.length, 20);
+  assert.equal(LEVEL_DEFINITIONS.length, 21);
   assert.equal(sys.isUnlocked(0), true);
   assert.equal(sys.isUnlocked(1), false);
-  for (let idx = 8; idx <= 19; idx += 1) {
+  for (let idx = 8; idx <= 20; idx += 1) {
     assert.equal(sys.isUnlocked(idx), true);
   }
 
@@ -36,6 +36,7 @@ test("LevelSystem preserves all 8 campaign levels and adds Phase 16-25 expansion
     "The Galactic Gateway",
     "The Quantum Tunnel",
     "The Crystal Nebula",
+    "The Planetary Slingshot",
   ];
 
   expectedNames.forEach((name, i) => {

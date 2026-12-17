@@ -22,6 +22,7 @@ import { SolarEclipseSystem } from "../world/SolarEclipseSystem.js";
 import { GalacticGatewaySystem } from "../world/GalacticGatewaySystem.js";
 import { QuantumTunnelSystem } from "../world/QuantumTunnelSystem.js";
 import { CrystalNebulaSystem } from "../world/CrystalNebulaSystem.js";
+import { PlanetarySlingshotSystem } from "../world/PlanetarySlingshotSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -59,6 +60,7 @@ export class GameplayScene {
     this.galacticGateway = new GalacticGatewaySystem();
     this.quantumTunnel = new QuantumTunnelSystem();
     this.crystalNebula = new CrystalNebulaSystem();
+    this.planetarySlingshot = new PlanetarySlingshotSystem();
 
     this.context = null;
     this.time = 0;
@@ -233,6 +235,7 @@ export class GameplayScene {
     this.galacticGateway.configure(level.galacticGateway ?? null);
     this.quantumTunnel.configure(level.quantumTunnel ?? null);
     this.crystalNebula.configure(level.crystalNebula ?? null);
+    this.planetarySlingshot.configure(level.planetarySlingshot ?? null);
     this.repairStations.reset();
     this._dockedRepairStation = null;
     this.beacons.reset(
@@ -391,6 +394,9 @@ export class GameplayScene {
     );
     this.crystalNebula.configure(
       this.levels.getCurrentLevel().crystalNebula ?? null
+    );
+    this.planetarySlingshot.configure(
+      this.levels.getCurrentLevel().planetarySlingshot ?? null
     );
     this._emitHudState();
   }
@@ -555,7 +561,9 @@ export class GameplayScene {
                           ? this.quantumTunnel.applyTunnelWind(baseSample, this.ship.x, this.ship.y)
                           : this.crystalNebula.active
                             ? this.crystalNebula.applyCrystalWind(baseSample, this.ship.x, this.ship.y)
-                            : currentLevel.blackHole
+                            : this.planetarySlingshot.active
+                              ? this.planetarySlingshot.applySlingshotWind(baseSample, this.ship.x, this.ship.y)
+                              : currentLevel.blackHole
             ? {
                 ...baseSample,
                 strength: Math.max(1.22, baseSample.strength),
@@ -587,7 +595,8 @@ export class GameplayScene {
         this.solarEclipse.active ||
         this.galacticGateway.active ||
         this.quantumTunnel.active ||
-        this.crystalNebula.active
+        this.crystalNebula.active ||
+        this.planetarySlingshot.active
           ? 5.0
           : 2.2;
       const angleRate =
@@ -598,7 +607,8 @@ export class GameplayScene {
         this.solarEclipse.active ||
         this.galacticGateway.active ||
         this.quantumTunnel.active ||
-        this.crystalNebula.active
+        this.crystalNebula.active ||
+        this.planetarySlingshot.active
           ? 5.5
           : 1.6;
 
@@ -677,6 +687,7 @@ export class GameplayScene {
       this.levels.levelCompleted
     );
     const crystalResult = this.crystalNebula.update(dt, this.ship);
+    const slingshotResult = this.planetarySlingshot.update(dt, this.ship);
 
     if (debrisResult.collectedCells > 0 || crystalResult.collectedCrystals > 0) {
       this.context?.events?.emit("resource:collected", {
@@ -689,14 +700,16 @@ export class GameplayScene {
       nebulaResult.checkpointCleared ||
       finaleResult.relayCleared ||
       gatewayResult.gateCleared ||
-      quantumResult.checkpointActivated
+      quantumResult.checkpointActivated ||
+      slingshotResult.checkpointCleared
     ) {
       this.context?.events?.emit("mission:checkpoint_passed", {
         gate:
           nebulaResult.checkpointCleared ??
           finaleResult.relayCleared ??
           gatewayResult.gateCleared ??
-          quantumResult.checkpointActivated,
+          quantumResult.checkpointActivated ??
+          slingshotResult.checkpointCleared,
       });
     }
 
@@ -714,7 +727,8 @@ export class GameplayScene {
       eclipseResult.collided ||
       gatewayResult.collided ||
       quantumResult.collided ||
-      crystalResult.collided
+      crystalResult.collided ||
+      slingshotResult.collided
     ) {
       this.collisionCount += 1;
       this.camera.shake = this._reducedMotion
@@ -824,6 +838,9 @@ export class GameplayScene {
     } else if (crystalResult.telemetry.warningMessage) {
       this._conditionAlert = crystalResult.telemetry.warningMessage;
       this._conditionKind = crystalResult.telemetry.warningKind || "crystal_reflect";
+    } else if (slingshotResult.telemetry.warningMessage) {
+      this._conditionAlert = slingshotResult.telemetry.warningMessage;
+      this._conditionKind = slingshotResult.telemetry.warningKind || "sling_caution";
     }
 
     // Exploration boundary enforcement.
@@ -992,6 +1009,7 @@ export class GameplayScene {
       gatewayGatesCleared: this.galacticGateway.nextGateIndex,
       quantumCheckpointsCleared: this.quantumTunnel.nextCheckpointIndex,
       crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
+      slingshotCheckpointsCleared: this.planetarySlingshot.nextCheckpointIndex,
     });
     this._levelProgress = levelRes.progress;
     this._levelProgressLabel = levelRes.progressLabel;
@@ -1023,6 +1041,8 @@ export class GameplayScene {
         levelRes.completedLevel.id === "quantum_tunnel";
       const isCrystalNebulaClear =
         levelRes.completedLevel.id === "crystal_nebula";
+      const isSlingshotClear =
+        levelRes.completedLevel.id === "planetary_slingshot";
       this.context?.events?.emit("level:completed", {
         level: levelRes.completedLevel,
         unlockedNextIndex: levelRes.unlockedNextIndex,
@@ -1039,6 +1059,7 @@ export class GameplayScene {
         isGalacticGatewayClear,
         isQuantumClear,
         isCrystalNebulaClear,
+        isSlingshotClear,
         debrisCellsCollected: this.debrisField.cellsCollected,
         debrisCellsTotal: this.debrisField.energyCells.length,
         crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
@@ -1127,6 +1148,7 @@ export class GameplayScene {
     this.galacticGateway.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.quantumTunnel.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.crystalNebula.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.planetarySlingshot.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.levels.render(ctx, renderCam, viewport, this.environment);
@@ -1340,6 +1362,10 @@ export class GameplayScene {
       crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
       crystalCrystalsTotal: this.crystalNebula.rareCrystals.length,
       crystalStreamLabel: this.crystalNebula.lastTelemetry.reflectionLabel,
+      slingshotActive: this.planetarySlingshot.active,
+      slingshotArcsCleared: this.planetarySlingshot.nextCheckpointIndex,
+      slingshotArcsTotal: this.planetarySlingshot.orbitalCheckpoints.length,
+      slingshotPlanet: this.planetarySlingshot.lastTelemetry.activePlanetName,
     });
   }
 

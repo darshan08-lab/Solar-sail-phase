@@ -643,6 +643,42 @@ export const LEVEL_DEFINITIONS = Object.freeze([
       summary: "+760 Cr · +36 Research · +28 Nav · +2 Kits · +950 XP",
     },
   },
+  {
+    index: 20,
+    id: "planetary_slingshot",
+    name: "The Planetary Slingshot",
+    subtitle: "Chain gravity-assisted orbital arcs past moons to Omega Relay",
+    difficulty: 21,
+    alwaysUnlocked: true,
+    stageTag: "Phase 26 · Level 3",
+    description:
+      "Harness escalating planetary gravity fields around Vega Minor, Helios Titan, and Hyperion Mass for slingshot speed boosts, clear 3 sequential Orbital Checkpoints, dodge moons, and dock at Deep Relay Omega.",
+    startPos: { x: -340, y: 120, vx: 18, vy: -10, rotation: -0.42, sailAngle: 12 },
+    asteroidCount: 10,
+    baseWind: { angle: -0.35, strength: 1.32 },
+    weatherMode: "standard",
+    planetarySlingshot: {
+      sectorName: "Kepler Slingshot Lane",
+    },
+    completion: {
+      type: "slingshot_waypoint",
+      targetPoint: { x: 1260, y: -490, radius: 80, label: "Deep Relay Omega" },
+      minDistanceKm: 1350,
+      minCheckpoints: 3,
+    },
+    rewards: {
+      credits: 820,
+      xp: 1050,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 28,
+        researchData: 38,
+        repairMaterials: 24,
+        navigationComponents: 32,
+      },
+      summary: "+820 Cr · +38 Research · +32 Nav · +2 Kits · +1,050 XP",
+    },
+  },
 ]);
 
 /**
@@ -742,6 +778,7 @@ export class LevelSystem {
       gatewayGatesCleared = 0,
       quantumCheckpointsCleared = 0,
       crystalCrystalsCollected = 0,
+      slingshotCheckpointsCleared = 0,
     }
   ) {
     this.time += dt;
@@ -801,7 +838,9 @@ export class LevelSystem {
                       ? quantumCheckpointsCleared >= (comp.minCheckpoints ?? 3)
                       : comp.type === "crystal_waypoint"
                         ? crystalCrystalsCollected >= (comp.minCrystals ?? 5)
-                        : true;
+                        : comp.type === "slingshot_waypoint"
+                          ? slingshotCheckpointsCleared >= (comp.minCheckpoints ?? 3)
+                          : true;
 
       const waypointProgress = clamp(1 - (dist - target.radius) / 900, 0, 1);
       const travelProgress =
@@ -820,6 +859,8 @@ export class LevelSystem {
         progressLabel = `Activate Checkpoints (${quantumCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
       } else if (comp.type === "crystal_waypoint" && !zoneMet) {
         progressLabel = `Collect Rare Crystals (${crystalCrystalsCollected}/${comp.minCrystals ?? 5}) · ${target.label}`;
+      } else if (comp.type === "slingshot_waypoint" && !zoneMet) {
+        progressLabel = `Clear Orbital Arcs (${slingshotCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
       } else if (distNeeded > 0 && !distMet) {
         progressLabel = `${Math.round(this.levelDistanceKm)} / ${distNeeded} km · ${target.label}`;
       } else {

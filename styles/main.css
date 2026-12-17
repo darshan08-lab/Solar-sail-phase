@@ -1050,6 +1050,29 @@ body {
   background: linear-gradient(135deg, rgba(80, 7, 36, 0.7), rgba(12, 74, 110, 0.72));
 }
 
+.condition-alert[data-kind="sling_boost"] {
+  background: rgba(6, 78, 59, 0.9);
+  border-color: rgba(52, 211, 153, 0.85);
+  color: #d1fae5;
+}
+
+.condition-alert[data-kind="sling_caution"] {
+  background: rgba(30, 58, 138, 0.9);
+  border-color: rgba(56, 189, 248, 0.82);
+  color: #e0f2fe;
+}
+
+.condition-alert[data-kind="sling_danger"] {
+  background: rgba(136, 19, 55, 0.94);
+  border-color: rgba(251, 113, 133, 0.88);
+  color: #ffe4e6;
+}
+
+.slingshot-level-card {
+  border-color: rgba(56, 189, 248, 0.62);
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.74), rgba(49, 16, 66, 0.72));
+}
+
 .kit-count {
   font-style: normal;
   color: var(--accent-emerald);

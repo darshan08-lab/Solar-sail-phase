@@ -115,7 +115,7 @@ export class LevelSelectUI {
    * Show the Level Complete modal with rewards and Next Level action.
    * @param {object} payload
    */
-  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, isEclipseClear, isGalacticGatewayClear, isQuantumClear, isCrystalNebulaClear, debrisCellsCollected, debrisCellsTotal, crystalCrystalsCollected, crystalCrystalsTotal, distanceTravelled, rankName }) {
+  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, isEclipseClear, isGalacticGatewayClear, isQuantumClear, isCrystalNebulaClear, isSlingshotClear, debrisCellsCollected, debrisCellsTotal, crystalCrystalsCollected, crystalCrystalsTotal, distanceTravelled, rankName }) {
     if (this.completeTitleEl && level) {
       this.completeTitleEl.textContent = isVictory
         ? `VICTORY — ${level.name} Complete!`
@@ -143,7 +143,9 @@ export class LevelSelectUI {
                               ? `QUANTUM TUNNEL ESCAPED — ${level.name}`
                               : isCrystalNebulaClear
                                 ? `CRYSTAL NEBULA MASTERED — ${level.name}`
-                                : `Level ${level.index + 1}: ${level.name}`;
+                                : isSlingshotClear
+                                  ? `SLINGSHOT ROUTE MASTERED — ${level.name}`
+                                  : `Level ${level.index + 1}: ${level.name}`;
     }
     if (this.completeRewardsEl && level?.rewards) {
       this.completeRewardsEl.textContent = level.rewards.summary;
@@ -227,6 +229,12 @@ export class LevelSelectUI {
         const summary = rankName
           ? `Prism Sanctuary Reached (${gemsText})! Rank: ${rankName}`
           : `Crystal Nebula Cleared (${gemsText})!`;
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isSlingshotClear) {
+        const summary = rankName
+          ? `All 3 Orbital Slingshot Arcs Cleared! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Planetary Gravity Assists Mastered & Deep Relay Reached!";
         this.completeUnlockEl.textContent = summary;
         this.completeUnlockEl.hidden = false;
       } else if (isVictory || (level && level.index === LEVEL_DEFINITIONS.length - 1)) {

@@ -230,7 +230,9 @@ export class GameplayHudUI {
                           ? `Quantum Conduit · Nodes ${telemetry.quantumCheckpointsCleared ?? 0}/${telemetry.quantumCheckpointsTotal ?? 3} · Collapse ${Number(telemetry.quantumTimeRemaining ?? 0).toFixed(1)}s`
                           : telemetry.crystalNebulaActive
                             ? `Prism Nebula · Crystals ${telemetry.crystalCrystalsCollected ?? 0}/${telemetry.crystalCrystalsTotal ?? 5} · ${telemetry.crystalStreamLabel || "Direct"}`
-                            : telemetry.blackHoleActive
+                            : telemetry.slingshotActive
+                              ? `Kepler Lane · Arcs ${telemetry.slingshotArcsCleared ?? 0}/${telemetry.slingshotArcsTotal ?? 3}${telemetry.slingshotPlanet ? ` · ${telemetry.slingshotPlanet}` : ""}`
+                              : telemetry.blackHoleActive
                 ? `Gargantua Sector · BH ${Number(telemetry.blackHoleDistanceKm ?? 0).toLocaleString()} km (${telemetry.gravityPullPct ?? 0}% pull)`
                 : telemetry.systemName
                   ? `${telemetry.systemName} · ${telemetry.regionName}`
