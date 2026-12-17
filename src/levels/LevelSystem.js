@@ -198,6 +198,301 @@ export const LEVEL_DEFINITIONS = Object.freeze([
       summary: "+300 Cr · Full Resource Cache · +350 XP",
     },
   },
+  {
+    index: 8,
+    id: "black_hole_approach",
+    name: "The Black Hole Approach",
+    subtitle: "Navigate around the massive black hole's gravity well",
+    difficulty: 9,
+    alwaysUnlocked: true,
+    stageTag: "Phase 16 · Level 1",
+    description:
+      "Angle your solar sail across gravitational shear currents around Gargantua Singularity, evade orbiting accretion shards and danger zones, and reach the Horizon Escape Buoy.",
+    startPos: { x: -360, y: 120, vx: 14, vy: -12, rotation: -0.6, sailAngle: 18 },
+    asteroidCount: 20,
+    baseWind: { angle: -0.45, strength: 1.32 },
+    weatherMode: "standard",
+    blackHole: {
+      name: "Gargantua Singularity",
+      x: 240,
+      y: -180,
+      eventHorizonRadius: 72,
+      dangerZoneRadius: 220,
+      gravityWellRadius: 780,
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 860, y: -420, radius: 74, label: "Horizon Escape Buoy" },
+      minDistanceKm: 950,
+    },
+    rewards: {
+      credits: 350,
+      xp: 400,
+      repairKitsBonus: 1,
+      resources: {
+        metalFragments: 12,
+        researchData: 14,
+        repairMaterials: 8,
+        navigationComponents: 10,
+      },
+      summary: "+350 Cr · +14 Research · +10 Nav · +1 Kit · +400 XP",
+    },
+  },
+  {
+    index: 9,
+    id: "comet_chase",
+    name: "The Comet Chase",
+    subtitle: "Follow the comet's wake currents before it vanishes",
+    difficulty: 10,
+    alwaysUnlocked: true,
+    stageTag: "Phase 17 · Level 2",
+    description:
+      "Ride the comet's solar wind slipstream across a colourful icy nebula, dodge moving ice fragments and sudden course shifts, and reach Comet Rendezvous Gate before the countdown ends.",
+    startPos: { x: -320, y: 110, vx: 18, vy: -8, rotation: -0.45, sailAngle: 8 },
+    asteroidCount: 12,
+    baseWind: { angle: -0.46, strength: 1.45 },
+    weatherMode: "standard",
+    cometChase: {
+      timeLimit: 85,
+      slipstreamRadius: 450,
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 1140, y: -480, radius: 82, label: "Comet Rendezvous Gate" },
+      minDistanceKm: 1100,
+    },
+    rewards: {
+      credits: 380,
+      xp: 450,
+      repairKitsBonus: 1,
+      resources: {
+        metalFragments: 10,
+        researchData: 16,
+        repairMaterials: 8,
+        navigationComponents: 14,
+      },
+      summary: "+380 Cr · +16 Research · +14 Nav · +1 Kit · +450 XP",
+    },
+  },
+  {
+    index: 10,
+    id: "magnetic_storm",
+    name: "The Magnetic Storm",
+    subtitle: "Steer through magnetic anomalies and changing wind fronts",
+    difficulty: 11,
+    alwaysUnlocked: true,
+    stageTag: "Phase 18 · Level 3",
+    description:
+      "Navigate unstable dipole fields and sudden heading shifts across Lorentz Expanse, dodge high-voltage magnetic energy zones and charged debris, and dock safely at Faraday Harbor.",
+    startPos: { x: -340, y: 160, vx: 15, vy: -8, rotation: -0.42, sailAngle: 12 },
+    asteroidCount: 14,
+    baseWind: { angle: -0.35, strength: 1.28 },
+    weatherMode: "standard",
+    magneticStorm: {
+      sectorName: "Lorentz Expanse",
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 1040, y: -420, radius: 78, label: "Faraday Safe Harbor" },
+      minDistanceKm: 1050,
+    },
+    rewards: {
+      credits: 420,
+      xp: 500,
+      repairKitsBonus: 1,
+      resources: {
+        metalFragments: 14,
+        researchData: 16,
+        repairMaterials: 10,
+        navigationComponents: 14,
+      },
+      summary: "+420 Cr · +16 Research · +14 Metal · +1 Kit · +500 XP",
+    },
+  },
+  {
+    index: 11,
+    id: "ring_planet_run",
+    name: "The Ring Planet Run",
+    subtitle: "Thread narrow planetary ring gaps and rotating debris",
+    difficulty: 12,
+    alwaysUnlocked: true,
+    stageTag: "Phase 19 · Level 4",
+    description:
+      "Choose an inner gap corridor or wider outer bypass around giant ringed Kronos Major, dodge rotating debris and ring boulders, and escape safely to the exit checkpoint.",
+    startPos: { x: -380, y: 120, vx: 15, vy: -9, rotation: -0.45, sailAngle: 10 },
+    asteroidCount: 12,
+    baseWind: { angle: -0.38, strength: 1.32 },
+    weatherMode: "standard",
+    ringPlanet: {
+      planetName: "Kronos Major",
+      x: 260,
+      y: -160,
+      radius: 112,
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 980, y: -420, radius: 78, label: "Ring Exit Checkpoint" },
+      minDistanceKm: 980,
+    },
+    rewards: {
+      credits: 460,
+      xp: 550,
+      repairKitsBonus: 1,
+      resources: {
+        metalFragments: 16,
+        researchData: 18,
+        repairMaterials: 10,
+        navigationComponents: 16,
+      },
+      summary: "+460 Cr · +18 Research · +16 Nav · +1 Kit · +550 XP",
+    },
+  },
+  {
+    index: 12,
+    id: "twin_star_challenge",
+    name: "The Twin Star Challenge",
+    subtitle: "Balance opposing solar winds between two nearby stars",
+    difficulty: 13,
+    alwaysUnlocked: true,
+    stageTag: "Phase 20 · Level 5",
+    description:
+      "Sail between competing binary stars Solis Azure and Ignis Crimson, balance opposing solar wind vectors, evade intense coronal energy zones, and dock at Binary Beacon Gate.",
+    startPos: { x: -340, y: 120, vx: 14, vy: -8, rotation: -0.45, sailAngle: 12 },
+    asteroidCount: 14,
+    baseWind: { angle: -0.4, strength: 1.35 },
+    weatherMode: "standard",
+    twinStar: {
+      starAX: -140,
+      starAY: -320,
+      starBX: 560,
+      starBY: 220,
+    },
+    completion: {
+      type: "twin_star_waypoint",
+      targetPoint: { x: 1020, y: -460, radius: 76, label: "Binary Beacon Gate" },
+      minDistanceKm: 1200,
+      minStarDomains: 2,
+    },
+    rewards: {
+      credits: 520,
+      xp: 650,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 18,
+        researchData: 22,
+        repairMaterials: 14,
+        navigationComponents: 20,
+      },
+      summary: "+520 Cr · +22 Research · +20 Nav · +2 Kits · +650 XP",
+    },
+  },
+  {
+    index: 13,
+    id: "space_debris_field",
+    name: "The Space Debris Field",
+    subtitle: "Weave through moving wreckage & salvage optional energy cells",
+    difficulty: 14,
+    alwaysUnlocked: true,
+    stageTag: "Phase 21 · Level 6",
+    description:
+      "Pilot across an abandoned orbital graveyard packed with moving satellites and hull wreckage, ride rapid solar wind gusts to dodge impacts, salvage optional energy cells, and reach the exit beacon.",
+    startPos: { x: -380, y: 140, vx: 15, vy: -9, rotation: -0.42, sailAngle: 10 },
+    asteroidCount: 8,
+    baseWind: { angle: -0.42, strength: 1.62 },
+    weatherMode: "standard",
+    debrisField: {
+      sectorName: "Kessler Graveyard",
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 1060, y: -440, radius: 80, label: "Graveyard Exit Beacon" },
+      minDistanceKm: 1050,
+    },
+    rewards: {
+      credits: 560,
+      xp: 700,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 24,
+        researchData: 20,
+        repairMaterials: 16,
+        navigationComponents: 18,
+      },
+      summary: "+560 Cr · +24 Metal · +20 Research · +2 Kits · +700 XP",
+    },
+  },
+  {
+    index: 14,
+    id: "nebula_labyrinth",
+    name: "The Nebula Labyrinth",
+    subtitle: "Thread chromatic plasma gates and avoid ionized walls",
+    difficulty: 15,
+    alwaysUnlocked: true,
+    stageTag: "Phase 22 · Level 7",
+    description:
+      "Navigate winding ionized nebula channels through 3 sequential Plasma Gates, steer clear of static gas walls and spore-rocks, and exit at the Labyrinth Relay.",
+    startPos: { x: -340, y: 110, vx: 15, vy: -8, rotation: -0.45, sailAngle: 10 },
+    asteroidCount: 10,
+    baseWind: { angle: -0.35, strength: 1.38 },
+    weatherMode: "standard",
+    nebulaMaze: {
+      sectorName: "Chroma Labyrinth",
+    },
+    completion: {
+      type: "nebula_waypoint",
+      targetPoint: { x: 1060, y: -400, radius: 78, label: "Labyrinth Exit Relay" },
+      minDistanceKm: 1100,
+      minCheckpoints: 3,
+    },
+    rewards: {
+      credits: 620,
+      xp: 800,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 22,
+        researchData: 26,
+        repairMaterials: 18,
+        navigationComponents: 24,
+      },
+      summary: "+620 Cr · +26 Research · +24 Nav · +2 Kits · +800 XP",
+    },
+  },
+  {
+    index: 15,
+    id: "deep_space_finale",
+    name: "The Deep Space Finale",
+    subtitle: "Master pulsar surges, void shadows & rifts to Sanctuary",
+    difficulty: 16,
+    alwaysUnlocked: true,
+    stageTag: "Phase 23 · Level 8",
+    description:
+      "Conquer all deep-space trials across pulsar wavefronts, void shadow troughs, subspace rifts, and hyper-meteor streams through 2 Frontier Relays to Sanctuary Citadel.",
+    startPos: { x: -360, y: 120, vx: 16, vy: -10, rotation: -0.42, sailAngle: 10 },
+    asteroidCount: 14,
+    baseWind: { angle: -0.38, strength: 1.4 },
+    weatherMode: "standard",
+    deepSpaceFinale: {
+      sectorName: "Sanctuary Frontier",
+    },
+    completion: {
+      type: "finale_waypoint",
+      targetPoint: { x: 1320, y: -560, radius: 84, label: "Sanctuary Citadel Gate" },
+      minDistanceKm: 1600,
+      minRelays: 2,
+    },
+    rewards: {
+      credits: 800,
+      xp: 1000,
+      repairKitsBonus: 3,
+      resources: {
+        metalFragments: 30,
+        researchData: 35,
+        repairMaterials: 25,
+        navigationComponents: 30,
+      },
+      summary: "+800 Cr · Grand Resource Cache · +3 Kits · +1,000 XP",
+    },
+  },
 ]);
 
 /**
@@ -239,7 +534,14 @@ export class LevelSystem {
    * @returns {boolean}
    */
   isUnlocked(index) {
-    return index >= 0 && index <= this.unlockedLevelIndex;
+    const level = LEVEL_DEFINITIONS[index];
+    if (!level) {
+      return false;
+    }
+    return (
+      Boolean(level.alwaysUnlocked) ||
+      (index >= 0 && index <= this.unlockedLevelIndex)
+    );
   }
 
   /**
@@ -276,7 +578,19 @@ export class LevelSystem {
    *   targetPoint: { x: number, y: number, radius: number, label: string } | null
    * }}
    */
-  update(dt, { ship, environment, solarWind, movedDistanceKm, inWeakZone = false }) {
+  update(
+    dt,
+    {
+      ship,
+      environment,
+      solarWind,
+      movedDistanceKm,
+      inWeakZone = false,
+      twinStarDomainsCount = 0,
+      nebulaCheckpointsCleared = 0,
+      finaleRelaysCleared = 0,
+    }
+  ) {
     this.time += dt;
     const level = this.getCurrentLevel();
     const comp = level.completion;
@@ -322,14 +636,26 @@ export class LevelSystem {
           ? this.visitedWindZones.size >= (comp.minWindZones ?? 1)
           : comp.type === "weak_waypoint"
             ? this.visitedWeakZone
-            : true;
+            : comp.type === "twin_star_waypoint"
+              ? twinStarDomainsCount >= (comp.minStarDomains ?? 2)
+              : comp.type === "nebula_waypoint"
+                ? nebulaCheckpointsCleared >= (comp.minCheckpoints ?? 3)
+                : comp.type === "finale_waypoint"
+                  ? finaleRelaysCleared >= (comp.minRelays ?? 2)
+                  : true;
 
       const waypointProgress = clamp(1 - (dist - target.radius) / 900, 0, 1);
       const travelProgress =
         distNeeded > 0 ? clamp(this.levelDistanceKm / distNeeded, 0, 1) : 1;
       progress = distNeeded > 0 ? (waypointProgress + travelProgress) * 0.5 : waypointProgress;
 
-      if (distNeeded > 0 && !distMet) {
+      if (comp.type === "twin_star_waypoint" && !zoneMet) {
+        progressLabel = `Traverse Both Star Winds (${twinStarDomainsCount}/2) · ${target.label}`;
+      } else if (comp.type === "nebula_waypoint" && !zoneMet) {
+        progressLabel = `Clear Plasma Gates (${nebulaCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
+      } else if (comp.type === "finale_waypoint" && !zoneMet) {
+        progressLabel = `Clear Frontier Relays (${finaleRelaysCleared}/${comp.minRelays ?? 2}) · ${target.label}`;
+      } else if (distNeeded > 0 && !distMet) {
         progressLabel = `${Math.round(this.levelDistanceKm)} / ${distNeeded} km · ${target.label}`;
       } else {
         progressLabel = `Reach ${target.label} (${Math.round(Math.max(0, (dist - target.radius) * 3.8))} km)`;
@@ -347,8 +673,10 @@ export class LevelSystem {
       this.completedLevelIds.add(level.id);
       this._grantRewards(level, ship);
 
+      const nextLvl = LEVEL_DEFINITIONS[this.currentLevelIndex + 1];
       if (
-        this.currentLevelIndex + 1 < LEVEL_DEFINITIONS.length &&
+        nextLvl &&
+        !nextLvl.alwaysUnlocked &&
         this.unlockedLevelIndex < this.currentLevelIndex + 1
       ) {
         this.unlockedLevelIndex = this.currentLevelIndex + 1;
@@ -455,11 +783,14 @@ export class LevelSystem {
       LEVEL_DEFINITIONS.length - 1
     );
     this.completedLevelIds = new Set(snapshot.completedLevelIds ?? []);
-    this.currentLevelIndex = clamp(
+    const candidateIdx = clamp(
       Number(snapshot.currentLevelIndex ?? 0),
       0,
-      this.unlockedLevelIndex
+      LEVEL_DEFINITIONS.length - 1
     );
+    this.currentLevelIndex = this.isUnlocked(candidateIdx)
+      ? candidateIdx
+      : this.unlockedLevelIndex;
   }
 
   _resolveTarget(level, environment) {

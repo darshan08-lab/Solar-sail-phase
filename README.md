@@ -1,6 +1,6 @@
 # Solar Sail
 
-A 2D HTML5 Canvas space exploration and physics game where you pilot an interstellar spacecraft propelled by solar radiation pressure across eight handcrafted campaign levels.
+A 2D HTML5 Canvas space exploration and physics game where you pilot an interstellar spacecraft propelled by solar radiation pressure across eight handcrafted campaign stages plus eight advanced deep-space expansion levels (Phases 16–23).
 
 ## Core Gameplay & Features
 
@@ -14,6 +14,15 @@ A 2D HTML5 Canvas space exploration and physics game where you pilot an interste
   6. **Solar Storm** — Survive powerful solar wind bursts (`Solis Drydock`)
   7. **Deep Space** — Conserve inertia across weak wind regions (`Deep Observatory`)
   8. **Final Voyage** — Complete a 1,800 km multi-hazard expedition (`Helios Haven`)
+- **8 Additional Expansion Levels (Phases 16–23)**:
+  9. **The Black Hole Approach** (`src/world/BlackHoleSystem.js`) — Gravitational lensing, tidal danger zones, and orbiting accretion shards around `Gargantua Singularity`
+  10. **The Comet Chase** (`src/world/CometChaseSystem.js`) — Follow a moving comet's slipstream wake across an icy nebula before the countdown expires
+  11. **The Magnetic Storm** (`src/world/MagneticStormSystem.js`) — Unstable magnetic dipole fields, EMP heading shifts, and energy discharge pockets
+  12. **The Ring Planet Run** (`src/world/RingPlanetSystem.js`) — Thread narrow rotating planetary ring gaps and orbital debris around `Kronos Major`
+  13. **The Twin Star Challenge** (`src/world/TwinStarSystem.js`) — Balance competing radial winds from binary stars `Solis Azure` and `Ignis Crimson`
+  14. **The Space Debris Field** (`src/world/DebrisFieldSystem.js`) — Navigate moving satellite wreckage and salvage optional Energy Cells
+  15. **The Nebula Labyrinth** (`src/world/NebulaMazeSystem.js`) — Thread 3 sequential Plasma Gates past ionized gas walls and spore-rocks
+  16. **The Deep Space Finale** (`src/world/DeepSpaceFinaleSystem.js`) — Conquer pulsar wavefronts, void shadow belts, subspace rifts, and Frontier Relays to Sanctuary Citadel
 - **Playable Side Missions (`src/missions/MissionSystem.js`)**:
   1. *Planetary Reconnaissance*
   2. *Wind Stream Mastery*

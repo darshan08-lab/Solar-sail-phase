@@ -208,9 +208,25 @@ export class GameplayHudUI {
       this.distanceEl.textContent = `${Math.round(distance).toLocaleString()} km`;
     }
     if (this.regionEl) {
-      const sectorText = telemetry.systemName
-        ? `${telemetry.systemName} · ${telemetry.regionName}`
-        : telemetry.regionName || "Heliocentric Drift";
+      const sectorText = telemetry.cometChaseActive
+        ? `Comet Wake · Timer ${Number(telemetry.cometTimeRemaining ?? 0).toFixed(1)}s · Comet ${Number(telemetry.cometDistanceKm ?? 0).toLocaleString()} km`
+        : telemetry.magneticStormActive
+          ? `Lorentz Expanse · ${telemetry.magneticCondition || "Storm"} (${telemetry.magneticFieldIntensityPct ?? 0}% Flux)`
+          : telemetry.ringPlanetActive
+            ? `Kronos Rings · ${telemetry.ringRouteLabel || "Approach"} · ${telemetry.ringsCleared ?? 0} gaps`
+            : telemetry.twinStarActive
+              ? `Binary Winds · ${telemetry.twinDominantStar || "Shear"} · Stars ${telemetry.twinDomainsVisited ?? 0}/2`
+              : telemetry.debrisFieldActive
+                ? `Kessler Graveyard · Cells ${telemetry.debrisCellsCollected ?? 0}/${telemetry.debrisCellsTotal ?? 0}`
+                : telemetry.nebulaActive
+                  ? `Chroma Labyrinth · Gates ${telemetry.nebulaCheckpointsCleared ?? 0}/${telemetry.nebulaCheckpointsTotal ?? 0}`
+                  : telemetry.finaleActive
+                    ? `Sanctuary Frontier · Relays ${telemetry.finaleRelaysCleared ?? 0}/${telemetry.finaleRelaysTotal ?? 0}`
+                    : telemetry.blackHoleActive
+                ? `Gargantua Sector · BH ${Number(telemetry.blackHoleDistanceKm ?? 0).toLocaleString()} km (${telemetry.gravityPullPct ?? 0}% pull)`
+                : telemetry.systemName
+                  ? `${telemetry.systemName} · ${telemetry.regionName}`
+                  : telemetry.regionName || "Heliocentric Drift";
       this.regionEl.textContent = sectorText;
     }
     if (this.boundaryAlertEl) {

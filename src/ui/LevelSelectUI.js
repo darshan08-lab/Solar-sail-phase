@@ -115,11 +115,27 @@ export class LevelSelectUI {
    * Show the Level Complete modal with rewards and Next Level action.
    * @param {object} payload
    */
-  openCompleteModal({ level, unlockedNextIndex, isVictory, distanceTravelled, rankName }) {
+  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, debrisCellsCollected, debrisCellsTotal, distanceTravelled, rankName }) {
     if (this.completeTitleEl && level) {
       this.completeTitleEl.textContent = isVictory
         ? `VICTORY — ${level.name} Complete!`
-        : `Level ${level.index + 1}: ${level.name}`;
+        : isBlackHoleClear
+          ? `BLACK HOLE ESCAPED — ${level.name}`
+          : isCometClear
+            ? `COMET CAUGHT — ${level.name}`
+            : isMagneticClear
+              ? `STORM CLEARED — ${level.name}`
+              : isRingPlanetClear
+                ? `RING RUN COMPLETE — ${level.name}`
+                : isTwinStarClear
+                  ? `BINARY WINDS MASTERED — ${level.name}`
+                  : isDebrisFieldClear
+                    ? `GRAVEYARD CLEARED — ${level.name}`
+                    : isNebulaClear
+                      ? `LABYRINTH CLEARED — ${level.name}`
+                      : isFinaleClear
+                        ? `DEEP SPACE CONQUERED — ${level.name}`
+                        : `Level ${level.index + 1}: ${level.name}`;
     }
     if (this.completeRewardsEl && level?.rewards) {
       this.completeRewardsEl.textContent = level.rewards.summary;
@@ -130,6 +146,55 @@ export class LevelSelectUI {
         this.completeUnlockEl.textContent = `Unlocked Level ${
           unlockedNextIndex + 1
         }: ${nextLvl.name}`;
+        this.completeUnlockEl.hidden = false;
+      } else if (isBlackHoleClear) {
+        const summary = rankName
+          ? `Gravity Well Escaped! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Gravity Well Escaped! Destination Reached Without Losing Control.";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isCometClear) {
+        const summary = rankName
+          ? `Checkpoint Reached Before Escape! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Checkpoint Reached Before Comet Vanished!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isMagneticClear) {
+        const summary = rankName
+          ? `Electromagnetic Zone Cleared! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Electromagnetic Disturbances Navigated Safely!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isRingPlanetClear) {
+        const summary = rankName
+          ? `Planetary Rings Exited Safely! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Planetary Rings & Orbital Debris Cleared!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isTwinStarClear) {
+        const summary = rankName
+          ? `Both Binary Solar Winds Mastered! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Binary Wind Equilibrium Cleared & Beacon Reached!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isDebrisFieldClear) {
+        const cellsText = `${debrisCellsCollected ?? 0}/${debrisCellsTotal ?? 6} Energy Cells`;
+        const summary = rankName
+          ? `Wreckage Field Cleared (${cellsText})! Rank: ${rankName}`
+          : `Spacecraft Graveyard Cleared (${cellsText})!`;
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isNebulaClear) {
+        const summary = rankName
+          ? `Chroma Nebula Gates Cleared! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Nebula Labyrinth Navigated Safely!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isFinaleClear) {
+        const summary = rankName
+          ? `Sanctuary Citadel Reached! All 8 Expansion Levels Mastered · Rank: ${rankName}`
+          : "Deep Space Frontier Cleared! Sanctuary Reached!";
+        this.completeUnlockEl.textContent = summary;
         this.completeUnlockEl.hidden = false;
       } else if (isVictory || (level && level.index === LEVEL_DEFINITIONS.length - 1)) {
         const summary = rankName
@@ -143,7 +208,9 @@ export class LevelSelectUI {
     }
 
     const hasNext =
-      level && level.index + 1 < LEVEL_DEFINITIONS.length &&
+      !isVictory &&
+      level &&
+      level.index + 1 < LEVEL_DEFINITIONS.length &&
       this.gameplayScene.levels.isUnlocked(level.index + 1);
     if (this.nextLevelBtn) {
       this.nextLevelBtn.hidden = !hasNext;

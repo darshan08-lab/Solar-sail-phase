@@ -843,6 +843,144 @@ body {
   color: #d6f4ff;
 }
 
+.condition-alert[data-kind="gravity_caution"] {
+  background: rgba(66, 28, 108, 0.88);
+  border-color: rgba(192, 132, 252, 0.72);
+  color: #f3e8ff;
+}
+
+.condition-alert[data-kind="gravity_danger"] {
+  background: rgba(120, 18, 52, 0.92);
+  border-color: rgba(248, 113, 113, 0.82);
+  color: #ffe4e6;
+}
+
+.blackhole-level-card {
+  border-color: rgba(168, 85, 247, 0.55);
+  background: linear-gradient(135deg, rgba(42, 14, 72, 0.62), rgba(14, 21, 44, 0.72));
+}
+
+.condition-alert[data-kind="slipstream"] {
+  background: rgba(14, 74, 110, 0.88);
+  border-color: rgba(56, 189, 248, 0.78);
+  color: #e0f2fe;
+}
+
+.condition-alert[data-kind="comet_shift"] {
+  background: rgba(91, 33, 182, 0.88);
+  border-color: rgba(232, 121, 249, 0.76);
+  color: #fae8ff;
+}
+
+.condition-alert[data-kind="comet_urgent"] {
+  background: rgba(136, 19, 55, 0.92);
+  border-color: rgba(251, 113, 133, 0.82);
+  color: #ffe4e6;
+}
+
+.comet-level-card {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: linear-gradient(135deg, rgba(14, 64, 98, 0.62), rgba(46, 16, 74, 0.68));
+}
+
+.condition-alert[data-kind="mag_caution"] {
+  background: rgba(30, 58, 138, 0.88);
+  border-color: rgba(56, 189, 248, 0.75);
+  color: #e0f2fe;
+}
+
+.condition-alert[data-kind="mag_emp"] {
+  background: rgba(107, 33, 168, 0.9);
+  border-color: rgba(232, 121, 249, 0.82);
+  color: #fdf4ff;
+}
+
+.condition-alert[data-kind="mag_danger"] {
+  background: rgba(136, 19, 55, 0.92);
+  border-color: rgba(251, 113, 133, 0.85);
+  color: #ffe4e6;
+}
+
+.magnetic-level-card {
+  border-color: rgba(232, 121, 249, 0.55);
+  background: linear-gradient(135deg, rgba(59, 7, 100, 0.62), rgba(15, 23, 42, 0.74));
+}
+
+.condition-alert[data-kind="ring_caution"] {
+  background: rgba(14, 116, 144, 0.88);
+  border-color: rgba(103, 232, 249, 0.75);
+  color: #ecfeff;
+}
+
+.condition-alert[data-kind="ring_danger"] {
+  background: rgba(124, 45, 18, 0.92);
+  border-color: rgba(251, 146, 60, 0.85);
+  color: #ffedd5;
+}
+
+.ringplanet-level-card {
+  border-color: rgba(251, 191, 36, 0.56);
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.62), rgba(69, 26, 3, 0.68));
+}
+
+.condition-alert[data-kind="star_shear"] {
+  background: rgba(15, 76, 117, 0.88);
+  border-color: rgba(125, 211, 252, 0.78);
+  color: #e0f2fe;
+}
+
+.condition-alert[data-kind="star_danger"] {
+  background: rgba(154, 52, 18, 0.92);
+  border-color: rgba(253, 186, 116, 0.85);
+  color: #ffedd5;
+}
+
+.twinstar-level-card {
+  border-color: rgba(251, 146, 60, 0.6);
+  background: linear-gradient(135deg, rgba(8, 51, 68, 0.65), rgba(124, 45, 18, 0.7));
+}
+
+.condition-alert[data-kind="debris_pickup"] {
+  background: rgba(6, 78, 59, 0.88);
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #d1fae5;
+}
+
+.condition-alert[data-kind="debris_danger"] {
+  background: rgba(124, 45, 18, 0.92);
+  border-color: rgba(251, 146, 60, 0.85);
+  color: #ffedd5;
+}
+
+.debrisfield-level-card {
+  border-color: rgba(245, 158, 11, 0.56);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.74), rgba(69, 26, 3, 0.68));
+}
+
+.condition-alert[data-kind="nebula_gate"],
+.condition-alert[data-kind="finale_surge"] {
+  background: rgba(15, 76, 117, 0.88);
+  border-color: rgba(34, 211, 238, 0.8);
+  color: #ecfeff;
+}
+
+.condition-alert[data-kind="nebula_danger"],
+.condition-alert[data-kind="finale_danger"] {
+  background: rgba(136, 19, 55, 0.92);
+  border-color: rgba(244, 114, 182, 0.85);
+  color: #ffe4e6;
+}
+
+.nebula-level-card {
+  border-color: rgba(217, 70, 239, 0.56);
+  background: linear-gradient(135deg, rgba(74, 4, 78, 0.65), rgba(15, 23, 42, 0.72));
+}
+
+.finale-level-card {
+  border-color: rgba(250, 204, 21, 0.66);
+  background: linear-gradient(135deg, rgba(66, 32, 6, 0.72), rgba(30, 27, 75, 0.78));
+}
+
 .kit-count {
   font-style: normal;
   color: var(--accent-emerald);

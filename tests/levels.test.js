@@ -6,11 +6,14 @@ import { GameplayScene } from "../src/scenes/GameplayScene.js";
 import { EventBus } from "../src/engine/EventBus.js";
 import { createMockContext } from "./test-helpers.js";
 
-test("LevelSystem defines 8 levels with increasing difficulty and sequential unlocking", () => {
+test("LevelSystem preserves all 8 campaign levels and adds Phase 16-23 expansion levels", () => {
   const sys = new LevelSystem();
-  assert.equal(LEVEL_DEFINITIONS.length, 8);
+  assert.equal(LEVEL_DEFINITIONS.length, 16);
   assert.equal(sys.isUnlocked(0), true);
   assert.equal(sys.isUnlocked(1), false);
+  for (let idx = 8; idx <= 15; idx += 1) {
+    assert.equal(sys.isUnlocked(idx), true);
+  }
 
   const expectedNames = [
     "First Flight",
@@ -21,11 +24,19 @@ test("LevelSystem defines 8 levels with increasing difficulty and sequential unl
     "Solar Storm",
     "Deep Space",
     "Final Voyage",
+    "The Black Hole Approach",
+    "The Comet Chase",
+    "The Magnetic Storm",
+    "The Ring Planet Run",
+    "The Twin Star Challenge",
+    "The Space Debris Field",
+    "The Nebula Labyrinth",
+    "The Deep Space Finale",
   ];
 
-  LEVEL_DEFINITIONS.forEach((lvl, i) => {
-    assert.equal(lvl.name, expectedNames[i]);
-    assert.equal(lvl.difficulty, i + 1);
+  expectedNames.forEach((name, i) => {
+    assert.equal(LEVEL_DEFINITIONS[i].name, name);
+    assert.equal(LEVEL_DEFINITIONS[i].difficulty, i + 1);
   });
 
   // Campaign snapshot persistence.

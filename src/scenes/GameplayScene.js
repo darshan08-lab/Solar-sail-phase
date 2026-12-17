@@ -10,6 +10,14 @@ import { RepairStations } from "../world/RepairStations.js";
 import { SolarWindNavigator } from "../navigation/SolarWindNavigator.js";
 import { MissionSystem } from "../missions/MissionSystem.js";
 import { LevelSystem } from "../levels/LevelSystem.js";
+import { BlackHoleSystem } from "../world/BlackHoleSystem.js";
+import { CometChaseSystem } from "../world/CometChaseSystem.js";
+import { MagneticStormSystem } from "../world/MagneticStormSystem.js";
+import { RingPlanetSystem } from "../world/RingPlanetSystem.js";
+import { TwinStarSystem } from "../world/TwinStarSystem.js";
+import { DebrisFieldSystem } from "../world/DebrisFieldSystem.js";
+import { NebulaMazeSystem } from "../world/NebulaMazeSystem.js";
+import { DeepSpaceFinaleSystem } from "../world/DeepSpaceFinaleSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -35,6 +43,14 @@ export class GameplayScene {
     this.navigator = new SolarWindNavigator();
     this.missions = new MissionSystem();
     this.levels = new LevelSystem();
+    this.blackHole = new BlackHoleSystem();
+    this.cometChase = new CometChaseSystem();
+    this.magneticStorm = new MagneticStormSystem();
+    this.ringPlanet = new RingPlanetSystem();
+    this.twinStar = new TwinStarSystem();
+    this.debrisField = new DebrisFieldSystem();
+    this.nebulaMaze = new NebulaMazeSystem();
+    this.deepSpaceFinale = new DeepSpaceFinaleSystem();
 
     this.context = null;
     this.time = 0;
@@ -197,6 +213,14 @@ export class GameplayScene {
     this.hazards.reset();
     this.conditions.reset();
     this.conditions.setWeatherMode(level.weatherMode ?? "standard");
+    this.blackHole.configure(level.blackHole ?? null);
+    this.cometChase.configure(level.cometChase ?? null);
+    this.magneticStorm.configure(level.magneticStorm ?? null);
+    this.ringPlanet.configure(level.ringPlanet ?? null);
+    this.twinStar.configure(level.twinStar ?? null);
+    this.debrisField.configure(level.debrisField ?? null);
+    this.nebulaMaze.configure(level.nebulaMaze ?? null);
+    this.deepSpaceFinale.configure(level.deepSpaceFinale ?? null);
     this.repairStations.reset();
     this._dockedRepairStation = null;
     this.beacons.reset(
@@ -324,6 +348,26 @@ export class GameplayScene {
     if (typeof snapshot.levelIndex === "number") {
       this.levels.startLevel(snapshot.levelIndex);
     }
+    this.blackHole.configure(this.levels.getCurrentLevel().blackHole ?? null);
+    this.cometChase.configure(this.levels.getCurrentLevel().cometChase ?? null);
+    this.magneticStorm.configure(
+      this.levels.getCurrentLevel().magneticStorm ?? null
+    );
+    this.ringPlanet.configure(
+      this.levels.getCurrentLevel().ringPlanet ?? null
+    );
+    this.twinStar.configure(
+      this.levels.getCurrentLevel().twinStar ?? null
+    );
+    this.debrisField.configure(
+      this.levels.getCurrentLevel().debrisField ?? null
+    );
+    this.nebulaMaze.configure(
+      this.levels.getCurrentLevel().nebulaMaze ?? null
+    );
+    this.deepSpaceFinale.configure(
+      this.levels.getCurrentLevel().deepSpaceFinale ?? null
+    );
     this._emitHudState();
   }
 
@@ -465,14 +509,32 @@ export class GameplayScene {
           this.ship.x - currentLevel.startPos.x,
           this.ship.y - currentLevel.startPos.y
         ) < 360;
-      const windInput =
-        currentLevel.baseWind && nearStart
-          ? {
-              ...baseSample,
-              angle: currentLevel.baseWind.angle,
-              strength: currentLevel.baseWind.strength,
-            }
-          : baseSample;
+      const windInput = this.cometChase.active
+        ? this.cometChase.applyWindCurrent(baseSample, this.ship.x, this.ship.y)
+        : this.magneticStorm.active
+          ? this.magneticStorm.applyStormWind(baseSample, this.ship.x, this.ship.y)
+          : this.ringPlanet.active
+            ? this.ringPlanet.applyRingWind(baseSample, this.ship.x, this.ship.y)
+            : this.twinStar.active
+              ? this.twinStar.computeCombinedWind(baseSample, this.ship.x, this.ship.y)
+              : this.debrisField.active
+                ? this.debrisField.applyGraveyardWind(baseSample, this.ship.x, this.ship.y)
+                : this.nebulaMaze.active
+                  ? this.nebulaMaze.applyNebulaWind(baseSample, this.ship.x, this.ship.y)
+                  : this.deepSpaceFinale.active
+                    ? this.deepSpaceFinale.applyFrontierWind(baseSample, this.ship.x, this.ship.y)
+                    : currentLevel.blackHole
+            ? {
+                ...baseSample,
+                strength: Math.max(1.22, baseSample.strength),
+              }
+            : currentLevel.baseWind && nearStart
+              ? {
+                  ...baseSample,
+                  angle: currentLevel.baseWind.angle,
+                  strength: currentLevel.baseWind.strength,
+                }
+              : baseSample;
       const conditioned = this.conditions.applyWindConditions(
         windInput,
         this.ship.x,
@@ -486,9 +548,19 @@ export class GameplayScene {
       this._conditionKind = conditioned.conditionKind;
 
       const strengthRate =
-        this.conditions.weatherPhase === "solar_burst" ? 5.0 : 2.2;
+        this.conditions.weatherPhase === "solar_burst" ||
+        this.cometChase.active ||
+        this.magneticStorm.active ||
+        this.debrisField.active
+          ? 5.0
+          : 2.2;
       const angleRate =
-        this.conditions.weatherPhase === "wind_shear" ? 5.5 : 1.6;
+        this.conditions.weatherPhase === "wind_shear" ||
+        windInput.windShiftActive ||
+        this.magneticStorm.active ||
+        this.debrisField.active
+          ? 5.5
+          : 1.6;
 
       this.solarWind.strength = lerp(
         this.solarWind.strength,
@@ -541,10 +613,49 @@ export class GameplayScene {
     const hazardEffect = this.hazards.applyHazardEffects(this.ship, dt);
     const passageResult = this.hazards.checkPassageCollisions(this.ship);
     const challengeRes = this.conditions.checkChallengeInteractions(this.ship, dt);
+    const bhResult = this.blackHole.update(dt, this.ship);
+    const cometResult = this.cometChase.update(
+      dt,
+      this.ship,
+      this.levels.levelCompleted
+    );
+    const magResult = this.magneticStorm.update(dt, this.ship);
+    const ringResult = this.ringPlanet.update(dt, this.ship);
+    const twinResult = this.twinStar.update(dt, this.ship);
+    const debrisResult = this.debrisField.update(dt, this.ship);
+    const nebulaResult = this.nebulaMaze.update(dt, this.ship);
+    const finaleResult = this.deepSpaceFinale.update(dt, this.ship);
 
-    if (passageResult.collided || challengeRes.collided) {
+    if (debrisResult.collectedCells > 0) {
+      this.context?.events?.emit("resource:collected", {
+        repairKits: this.ship.damage.repairKits,
+        cellsCollected: debrisResult.telemetry.cellsCollected,
+      });
+    }
+    if (nebulaResult.checkpointCleared || finaleResult.relayCleared) {
+      this.context?.events?.emit("mission:checkpoint_passed", {
+        gate: nebulaResult.checkpointCleared ?? finaleResult.relayCleared,
+      });
+    }
+
+    if (
+      passageResult.collided ||
+      challengeRes.collided ||
+      bhResult.collided ||
+      cometResult.collided ||
+      magResult.collided ||
+      ringResult.collided ||
+      twinResult.collided ||
+      debrisResult.collided ||
+      nebulaResult.collided ||
+      finaleResult.collided
+    ) {
       this.collisionCount += 1;
-      this.camera.shake = this._reducedMotion ? 0 : 7;
+      this.camera.shake = this._reducedMotion
+        ? 0
+        : bhResult.hitEventHorizon
+          ? 12
+          : 7;
       this.context?.events?.emit("ship:collision", {
         collisionCount: this.collisionCount,
         obstacle: null,
@@ -574,13 +685,64 @@ export class GameplayScene {
     this.ship.isInHazard = Boolean(
       envInteraction.planetaryHazard ||
         hazardEffect.inHazard ||
-        challengeRes.inRadiation
+        challengeRes.inRadiation ||
+        bhResult.telemetry.inDangerZone ||
+        bhResult.telemetry.inPocketName ||
+        magResult.telemetry.inEnergyZone ||
+        ringResult.telemetry.inDangerRing ||
+        twinResult.telemetry.inEnergyZone ||
+        nebulaResult.telemetry.inIonCloud ||
+        finaleResult.telemetry.inRiftHazard
     );
     this.ship.activeHazardName =
+      (bhResult.telemetry.inDangerZone
+        ? "Event Horizon Proximity"
+        : bhResult.telemetry.inPocketName) ??
+      (magResult.telemetry.inEnergyZone ? magResult.telemetry.activeZoneName : null) ??
+      (ringResult.telemetry.inDangerRing ? "Planetary Ring Wall" : null) ??
+      (twinResult.telemetry.inEnergyZone
+        ? `${twinResult.telemetry.activeStarHazard} Corona`
+        : null) ??
+      (nebulaResult.telemetry.inIonCloud
+        ? nebulaResult.telemetry.activeCloudName
+        : null) ??
+      (finaleResult.telemetry.inRiftHazard
+        ? finaleResult.telemetry.activeHazardName
+        : null) ??
       challengeRes.radiationName ??
       envInteraction.planetaryHazard?.name ??
       hazardEffect.hazardName ??
       null;
+
+    if (bhResult.telemetry.warningMessage) {
+      this._conditionAlert = bhResult.telemetry.warningMessage;
+      this._conditionKind =
+        bhResult.telemetry.warningLevel === "critical" ||
+        bhResult.telemetry.warningLevel === "danger"
+          ? "gravity_danger"
+          : "gravity_caution";
+    } else if (cometResult.telemetry.warningMessage) {
+      this._conditionAlert = cometResult.telemetry.warningMessage;
+      this._conditionKind = cometResult.telemetry.warningKind || "warning";
+    } else if (magResult.telemetry.warningMessage) {
+      this._conditionAlert = magResult.telemetry.warningMessage;
+      this._conditionKind = magResult.telemetry.warningKind || "mag_caution";
+    } else if (ringResult.telemetry.warningMessage) {
+      this._conditionAlert = ringResult.telemetry.warningMessage;
+      this._conditionKind = ringResult.telemetry.warningKind || "ring_caution";
+    } else if (twinResult.telemetry.warningMessage) {
+      this._conditionAlert = twinResult.telemetry.warningMessage;
+      this._conditionKind = twinResult.telemetry.warningKind || "star_shear";
+    } else if (debrisResult.telemetry.warningMessage) {
+      this._conditionAlert = debrisResult.telemetry.warningMessage;
+      this._conditionKind = debrisResult.telemetry.warningKind || "mag_caution";
+    } else if (nebulaResult.telemetry.warningMessage) {
+      this._conditionAlert = nebulaResult.telemetry.warningMessage;
+      this._conditionKind = nebulaResult.telemetry.warningKind || "nebula_gate";
+    } else if (finaleResult.telemetry.warningMessage) {
+      this._conditionAlert = finaleResult.telemetry.warningMessage;
+      this._conditionKind = finaleResult.telemetry.warningKind || "finale_surge";
+    }
 
     // Exploration boundary enforcement.
     const boundaryState = this.environment.enforceBoundary(this.ship, dt);
@@ -636,6 +798,16 @@ export class GameplayScene {
           rankName: this.ship.progression.getRankProgress().rankName,
         });
       }
+    }
+
+    if (cometResult.timerExpired && !this.isGameOver) {
+      this.isGameOver = true;
+      this.context?.events?.emit("game:over", {
+        reason: "Comet Escaped — Chase Timer Expired Before Reaching Final Checkpoint",
+        levelName: this.levels.getCurrentLevel().name,
+        distanceTravelled: Math.round(this.distanceTravelled),
+        rankName: this.ship.progression.getRankProgress().rankName,
+      });
     }
 
     // Navigation beacon capture & Target Destination progression.
@@ -711,7 +883,10 @@ export class GameplayScene {
       environment: this.environment,
       solarWind: this.solarWind,
       movedDistanceKm: hadAsteroidCollision ? 0 : movedKm,
-      inWeakZone: weakZoneActive,
+      inWeakZone: weakZoneActive || finaleResult.telemetry.inVoidShadow,
+      twinStarDomainsCount: this.twinStar.visitedDomains.size,
+      nebulaCheckpointsCleared: this.nebulaMaze.nextCheckpointIndex,
+      finaleRelaysCleared: this.deepSpaceFinale.nextRelayIndex,
     });
     this._levelProgress = levelRes.progress;
     this._levelProgressLabel = levelRes.progressLabel;
@@ -719,10 +894,36 @@ export class GameplayScene {
     if (levelRes.completedLevel) {
       const isFinalVictory =
         levelRes.completedLevel.index === 7;
+      const isBlackHoleClear =
+        levelRes.completedLevel.id === "black_hole_approach";
+      const isCometClear =
+        levelRes.completedLevel.id === "comet_chase";
+      const isMagneticClear =
+        levelRes.completedLevel.id === "magnetic_storm";
+      const isRingPlanetClear =
+        levelRes.completedLevel.id === "ring_planet_run";
+      const isTwinStarClear =
+        levelRes.completedLevel.id === "twin_star_challenge";
+      const isDebrisFieldClear =
+        levelRes.completedLevel.id === "space_debris_field";
+      const isNebulaClear =
+        levelRes.completedLevel.id === "nebula_labyrinth";
+      const isFinaleClear =
+        levelRes.completedLevel.id === "deep_space_finale";
       this.context?.events?.emit("level:completed", {
         level: levelRes.completedLevel,
         unlockedNextIndex: levelRes.unlockedNextIndex,
         isVictory: isFinalVictory,
+        isBlackHoleClear,
+        isCometClear,
+        isMagneticClear,
+        isRingPlanetClear,
+        isTwinStarClear,
+        isDebrisFieldClear,
+        isNebulaClear,
+        isFinaleClear,
+        debrisCellsCollected: this.debrisField.cellsCollected,
+        debrisCellsTotal: this.debrisField.energyCells.length,
         distanceTravelled: Math.round(this.distanceTravelled),
         rankName: this.ship.progression.getRankProgress().rankName,
       });
@@ -795,6 +996,14 @@ export class GameplayScene {
     this.hazards.render(ctx, renderCam, viewport);
     this.repairStations.render(ctx, renderCam, viewport, this._reducedMotion);
     this.conditions.render(ctx, renderCam, viewport);
+    this.blackHole.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.cometChase.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.magneticStorm.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.ringPlanet.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.twinStar.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.debrisField.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.nebulaMaze.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.deepSpaceFinale.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.levels.render(ctx, renderCam, viewport, this.environment);
@@ -963,6 +1172,36 @@ export class GameplayScene {
       levelDifficulty: this.levels.getCurrentLevel().difficulty,
       levelProgress: this._levelProgress,
       levelProgressLabel: this._levelProgressLabel,
+      blackHoleActive: this.blackHole.active,
+      gravityPullPct: this.blackHole.lastTelemetry.gravityPullPct,
+      gravityWarningLevel: this.blackHole.lastTelemetry.warningLevel,
+      blackHoleDistanceKm: this.blackHole.lastTelemetry.distanceKm,
+      cometChaseActive: this.cometChase.active,
+      cometTimeRemaining: this.cometChase.lastTelemetry.timeRemaining,
+      cometDistanceKm: this.cometChase.lastTelemetry.cometDistanceKm,
+      inCometSlipstream: this.cometChase.lastTelemetry.inSlipstream,
+      magneticStormActive: this.magneticStorm.active,
+      magneticFieldIntensityPct: this.magneticStorm.lastTelemetry.fieldIntensityPct,
+      magneticCondition: this.magneticStorm.lastTelemetry.magneticCondition,
+      headingShiftActive: this.magneticStorm.lastTelemetry.headingShiftActive,
+      ringPlanetActive: this.ringPlanet.active,
+      ringRouteLabel: this.ringPlanet.lastTelemetry.selectedRoute,
+      ringsCleared: this.ringPlanet.lastTelemetry.ringsCleared,
+      planetDistanceKm: this.ringPlanet.lastTelemetry.planetDistanceKm,
+      twinStarActive: this.twinStar.active,
+      twinDominantStar: this.twinStar.lastTelemetry.dominantStar,
+      twinDomainsVisited: this.twinStar.visitedDomains.size,
+      twinStarAStrength: this.twinStar.lastTelemetry.starAStrength,
+      twinStarBStrength: this.twinStar.lastTelemetry.starBStrength,
+      debrisFieldActive: this.debrisField.active,
+      debrisCellsCollected: this.debrisField.cellsCollected,
+      debrisCellsTotal: this.debrisField.energyCells.length,
+      nebulaActive: this.nebulaMaze.active,
+      nebulaCheckpointsCleared: this.nebulaMaze.nextCheckpointIndex,
+      nebulaCheckpointsTotal: this.nebulaMaze.checkpoints.length,
+      finaleActive: this.deepSpaceFinale.active,
+      finaleRelaysCleared: this.deepSpaceFinale.nextRelayIndex,
+      finaleRelaysTotal: this.deepSpaceFinale.relayCheckpoints.length,
     });
   }
 
