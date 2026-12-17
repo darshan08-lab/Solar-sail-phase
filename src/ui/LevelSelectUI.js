@@ -115,7 +115,7 @@ export class LevelSelectUI {
    * Show the Level Complete modal with rewards and Next Level action.
    * @param {object} payload
    */
-  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, debrisCellsCollected, debrisCellsTotal, distanceTravelled, rankName }) {
+  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, isEclipseClear, isGalacticGatewayClear, isQuantumClear, isCrystalNebulaClear, debrisCellsCollected, debrisCellsTotal, crystalCrystalsCollected, crystalCrystalsTotal, distanceTravelled, rankName }) {
     if (this.completeTitleEl && level) {
       this.completeTitleEl.textContent = isVictory
         ? `VICTORY — ${level.name} Complete!`
@@ -135,7 +135,15 @@ export class LevelSelectUI {
                       ? `LABYRINTH CLEARED — ${level.name}`
                       : isFinaleClear
                         ? `DEEP SPACE CONQUERED — ${level.name}`
-                        : `Level ${level.index + 1}: ${level.name}`;
+                        : isEclipseClear
+                          ? `ECLIPSE CONQUERED — ${level.name}`
+                          : isGalacticGatewayClear
+                            ? `GALACTIC VICTORY — ${level.name}`
+                            : isQuantumClear
+                              ? `QUANTUM TUNNEL ESCAPED — ${level.name}`
+                              : isCrystalNebulaClear
+                                ? `CRYSTAL NEBULA MASTERED — ${level.name}`
+                                : `Level ${level.index + 1}: ${level.name}`;
     }
     if (this.completeRewardsEl && level?.rewards) {
       this.completeRewardsEl.textContent = level.rewards.summary;
@@ -196,6 +204,31 @@ export class LevelSelectUI {
           : "Deep Space Frontier Cleared! Sanctuary Reached!";
         this.completeUnlockEl.textContent = summary;
         this.completeUnlockEl.hidden = false;
+      } else if (isEclipseClear) {
+        const summary = rankName
+          ? `Eclipse Cycle Survived! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Destination Reached Before Next Eclipse Lockout!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isGalacticGatewayClear) {
+        const summary = rankName
+          ? `Final Galactic Gateway Entered! All Energy Gates Conquered · Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "All Rotating Energy Gates & Cosmic Gateway Cleared!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isQuantumClear) {
+        const summary = rankName
+          ? `3 Quantum Checkpoints Activated Before Collapse! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Quantum Exit Reached Before Tunnel Collapse!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
+      } else if (isCrystalNebulaClear) {
+        const gemsText = `${crystalCrystalsCollected ?? 5}/${crystalCrystalsTotal ?? 5} Rare Energy Crystals`;
+        const summary = rankName
+          ? `Prism Sanctuary Reached (${gemsText})! Rank: ${rankName}`
+          : `Crystal Nebula Cleared (${gemsText})!`;
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
       } else if (isVictory || (level && level.index === LEVEL_DEFINITIONS.length - 1)) {
         const summary = rankName
           ? `All 8 Levels Complete! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
@@ -209,6 +242,7 @@ export class LevelSelectUI {
 
     const hasNext =
       !isVictory &&
+      !isFinaleClear &&
       level &&
       level.index + 1 < LEVEL_DEFINITIONS.length &&
       this.gameplayScene.levels.isUnlocked(level.index + 1);

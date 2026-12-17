@@ -23,6 +23,10 @@ A 2D HTML5 Canvas space exploration and physics game where you pilot an interste
   14. **The Space Debris Field** (`src/world/DebrisFieldSystem.js`) — Navigate moving satellite wreckage and salvage optional Energy Cells
   15. **The Nebula Labyrinth** (`src/world/NebulaMazeSystem.js`) — Thread 3 sequential Plasma Gates past ionized gas walls and spore-rocks
   16. **The Deep Space Finale** (`src/world/DeepSpaceFinaleSystem.js`) — Conquer pulsar wavefronts, void shadow belts, subspace rifts, and Frontier Relays to Sanctuary Citadel
+  17. **The Solar Eclipse** (`src/world/SolarEclipseSystem.js`) — Navigate eclipse phases, dynamic ambient darkness, weak totality solar wind, and returning sunlight streaks around `Helios Corona` & `Umbra`
+  18. **The Galactic Gateway** (`src/world/GalacticGatewaySystem.js`) — Clear 4 sequential rotating Energy Gates across high-velocity cosmic wind streams, kinetic spinners, and unstable fields to enter the Final Portal
+  19. **The Quantum Tunnel** (`src/world/QuantumTunnelSystem.js`) — Navigate narrow glowing conduit walls, phasing moving barriers, and unstable gravity bends to activate 3 Energy Checkpoints before tunnel collapse
+  20. **The Crystal Nebula** (`src/world/CrystalNebulaSystem.js`) — Steer via prism-reflected solar wind currents around rotating crystal shards and collect 5 rare Energy Crystals
 - **Playable Side Missions (`src/missions/MissionSystem.js`)**:
   1. *Planetary Reconnaissance*
   2. *Wind Stream Mastery*

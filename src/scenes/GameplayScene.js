@@ -18,6 +18,10 @@ import { TwinStarSystem } from "../world/TwinStarSystem.js";
 import { DebrisFieldSystem } from "../world/DebrisFieldSystem.js";
 import { NebulaMazeSystem } from "../world/NebulaMazeSystem.js";
 import { DeepSpaceFinaleSystem } from "../world/DeepSpaceFinaleSystem.js";
+import { SolarEclipseSystem } from "../world/SolarEclipseSystem.js";
+import { GalacticGatewaySystem } from "../world/GalacticGatewaySystem.js";
+import { QuantumTunnelSystem } from "../world/QuantumTunnelSystem.js";
+import { CrystalNebulaSystem } from "../world/CrystalNebulaSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -51,6 +55,10 @@ export class GameplayScene {
     this.debrisField = new DebrisFieldSystem();
     this.nebulaMaze = new NebulaMazeSystem();
     this.deepSpaceFinale = new DeepSpaceFinaleSystem();
+    this.solarEclipse = new SolarEclipseSystem();
+    this.galacticGateway = new GalacticGatewaySystem();
+    this.quantumTunnel = new QuantumTunnelSystem();
+    this.crystalNebula = new CrystalNebulaSystem();
 
     this.context = null;
     this.time = 0;
@@ -221,6 +229,10 @@ export class GameplayScene {
     this.debrisField.configure(level.debrisField ?? null);
     this.nebulaMaze.configure(level.nebulaMaze ?? null);
     this.deepSpaceFinale.configure(level.deepSpaceFinale ?? null);
+    this.solarEclipse.configure(level.solarEclipse ?? null);
+    this.galacticGateway.configure(level.galacticGateway ?? null);
+    this.quantumTunnel.configure(level.quantumTunnel ?? null);
+    this.crystalNebula.configure(level.crystalNebula ?? null);
     this.repairStations.reset();
     this._dockedRepairStation = null;
     this.beacons.reset(
@@ -367,6 +379,18 @@ export class GameplayScene {
     );
     this.deepSpaceFinale.configure(
       this.levels.getCurrentLevel().deepSpaceFinale ?? null
+    );
+    this.solarEclipse.configure(
+      this.levels.getCurrentLevel().solarEclipse ?? null
+    );
+    this.galacticGateway.configure(
+      this.levels.getCurrentLevel().galacticGateway ?? null
+    );
+    this.quantumTunnel.configure(
+      this.levels.getCurrentLevel().quantumTunnel ?? null
+    );
+    this.crystalNebula.configure(
+      this.levels.getCurrentLevel().crystalNebula ?? null
     );
     this._emitHudState();
   }
@@ -523,7 +547,15 @@ export class GameplayScene {
                   ? this.nebulaMaze.applyNebulaWind(baseSample, this.ship.x, this.ship.y)
                   : this.deepSpaceFinale.active
                     ? this.deepSpaceFinale.applyFrontierWind(baseSample, this.ship.x, this.ship.y)
-                    : currentLevel.blackHole
+                    : this.solarEclipse.active
+                      ? this.solarEclipse.applyEclipseWind(baseSample)
+                      : this.galacticGateway.active
+                        ? this.galacticGateway.applyGatewayWind(baseSample, this.ship.x, this.ship.y)
+                        : this.quantumTunnel.active
+                          ? this.quantumTunnel.applyTunnelWind(baseSample, this.ship.x, this.ship.y)
+                          : this.crystalNebula.active
+                            ? this.crystalNebula.applyCrystalWind(baseSample, this.ship.x, this.ship.y)
+                            : currentLevel.blackHole
             ? {
                 ...baseSample,
                 strength: Math.max(1.22, baseSample.strength),
@@ -551,14 +583,22 @@ export class GameplayScene {
         this.conditions.weatherPhase === "solar_burst" ||
         this.cometChase.active ||
         this.magneticStorm.active ||
-        this.debrisField.active
+        this.debrisField.active ||
+        this.solarEclipse.active ||
+        this.galacticGateway.active ||
+        this.quantumTunnel.active ||
+        this.crystalNebula.active
           ? 5.0
           : 2.2;
       const angleRate =
         this.conditions.weatherPhase === "wind_shear" ||
         windInput.windShiftActive ||
         this.magneticStorm.active ||
-        this.debrisField.active
+        this.debrisField.active ||
+        this.solarEclipse.active ||
+        this.galacticGateway.active ||
+        this.quantumTunnel.active ||
+        this.crystalNebula.active
           ? 5.5
           : 1.6;
 
@@ -625,16 +665,38 @@ export class GameplayScene {
     const debrisResult = this.debrisField.update(dt, this.ship);
     const nebulaResult = this.nebulaMaze.update(dt, this.ship);
     const finaleResult = this.deepSpaceFinale.update(dt, this.ship);
+    const eclipseResult = this.solarEclipse.update(
+      dt,
+      this.ship,
+      this.levels.levelCompleted
+    );
+    const gatewayResult = this.galacticGateway.update(dt, this.ship);
+    const quantumResult = this.quantumTunnel.update(
+      dt,
+      this.ship,
+      this.levels.levelCompleted
+    );
+    const crystalResult = this.crystalNebula.update(dt, this.ship);
 
-    if (debrisResult.collectedCells > 0) {
+    if (debrisResult.collectedCells > 0 || crystalResult.collectedCrystals > 0) {
       this.context?.events?.emit("resource:collected", {
         repairKits: this.ship.damage.repairKits,
         cellsCollected: debrisResult.telemetry.cellsCollected,
+        crystalsCollected: crystalResult.telemetry.crystalsCollected,
       });
     }
-    if (nebulaResult.checkpointCleared || finaleResult.relayCleared) {
+    if (
+      nebulaResult.checkpointCleared ||
+      finaleResult.relayCleared ||
+      gatewayResult.gateCleared ||
+      quantumResult.checkpointActivated
+    ) {
       this.context?.events?.emit("mission:checkpoint_passed", {
-        gate: nebulaResult.checkpointCleared ?? finaleResult.relayCleared,
+        gate:
+          nebulaResult.checkpointCleared ??
+          finaleResult.relayCleared ??
+          gatewayResult.gateCleared ??
+          quantumResult.checkpointActivated,
       });
     }
 
@@ -648,7 +710,11 @@ export class GameplayScene {
       twinResult.collided ||
       debrisResult.collided ||
       nebulaResult.collided ||
-      finaleResult.collided
+      finaleResult.collided ||
+      eclipseResult.collided ||
+      gatewayResult.collided ||
+      quantumResult.collided ||
+      crystalResult.collided
     ) {
       this.collisionCount += 1;
       this.camera.shake = this._reducedMotion
@@ -692,7 +758,8 @@ export class GameplayScene {
         ringResult.telemetry.inDangerRing ||
         twinResult.telemetry.inEnergyZone ||
         nebulaResult.telemetry.inIonCloud ||
-        finaleResult.telemetry.inRiftHazard
+        finaleResult.telemetry.inRiftHazard ||
+        gatewayResult.telemetry.inUnstableField
     );
     this.ship.activeHazardName =
       (bhResult.telemetry.inDangerZone
@@ -708,6 +775,9 @@ export class GameplayScene {
         : null) ??
       (finaleResult.telemetry.inRiftHazard
         ? finaleResult.telemetry.activeHazardName
+        : null) ??
+      (gatewayResult.telemetry.inUnstableField
+        ? gatewayResult.telemetry.activeFieldName
         : null) ??
       challengeRes.radiationName ??
       envInteraction.planetaryHazard?.name ??
@@ -742,6 +812,18 @@ export class GameplayScene {
     } else if (finaleResult.telemetry.warningMessage) {
       this._conditionAlert = finaleResult.telemetry.warningMessage;
       this._conditionKind = finaleResult.telemetry.warningKind || "finale_surge";
+    } else if (eclipseResult.telemetry.warningMessage) {
+      this._conditionAlert = eclipseResult.telemetry.warningMessage;
+      this._conditionKind = eclipseResult.telemetry.warningKind || "eclipse_dark";
+    } else if (gatewayResult.telemetry.warningMessage) {
+      this._conditionAlert = gatewayResult.telemetry.warningMessage;
+      this._conditionKind = gatewayResult.telemetry.warningKind || "gateway_gate";
+    } else if (quantumResult.telemetry.warningMessage) {
+      this._conditionAlert = quantumResult.telemetry.warningMessage;
+      this._conditionKind = quantumResult.telemetry.warningKind || "quantum_caution";
+    } else if (crystalResult.telemetry.warningMessage) {
+      this._conditionAlert = crystalResult.telemetry.warningMessage;
+      this._conditionKind = crystalResult.telemetry.warningKind || "crystal_reflect";
     }
 
     // Exploration boundary enforcement.
@@ -804,6 +886,26 @@ export class GameplayScene {
       this.isGameOver = true;
       this.context?.events?.emit("game:over", {
         reason: "Comet Escaped — Chase Timer Expired Before Reaching Final Checkpoint",
+        levelName: this.levels.getCurrentLevel().name,
+        distanceTravelled: Math.round(this.distanceTravelled),
+        rankName: this.ship.progression.getRankProgress().rankName,
+      });
+    }
+
+    if (eclipseResult.eclipseExpired && !this.isGameOver) {
+      this.isGameOver = true;
+      this.context?.events?.emit("game:over", {
+        reason: "Next Eclipse Stage Lockout — Destination Not Reached in Time",
+        levelName: this.levels.getCurrentLevel().name,
+        distanceTravelled: Math.round(this.distanceTravelled),
+        rankName: this.ship.progression.getRankProgress().rankName,
+      });
+    }
+
+    if (quantumResult.tunnelCollapsed && !this.isGameOver) {
+      this.isGameOver = true;
+      this.context?.events?.emit("game:over", {
+        reason: "Tunnel Collapsed — Failed to Reach Quantum Exit in Time",
         levelName: this.levels.getCurrentLevel().name,
         distanceTravelled: Math.round(this.distanceTravelled),
         rankName: this.ship.progression.getRankProgress().rankName,
@@ -887,6 +989,9 @@ export class GameplayScene {
       twinStarDomainsCount: this.twinStar.visitedDomains.size,
       nebulaCheckpointsCleared: this.nebulaMaze.nextCheckpointIndex,
       finaleRelaysCleared: this.deepSpaceFinale.nextRelayIndex,
+      gatewayGatesCleared: this.galacticGateway.nextGateIndex,
+      quantumCheckpointsCleared: this.quantumTunnel.nextCheckpointIndex,
+      crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
     });
     this._levelProgress = levelRes.progress;
     this._levelProgressLabel = levelRes.progressLabel;
@@ -910,6 +1015,14 @@ export class GameplayScene {
         levelRes.completedLevel.id === "nebula_labyrinth";
       const isFinaleClear =
         levelRes.completedLevel.id === "deep_space_finale";
+      const isEclipseClear =
+        levelRes.completedLevel.id === "solar_eclipse";
+      const isGalacticGatewayClear =
+        levelRes.completedLevel.id === "galactic_gateway";
+      const isQuantumClear =
+        levelRes.completedLevel.id === "quantum_tunnel";
+      const isCrystalNebulaClear =
+        levelRes.completedLevel.id === "crystal_nebula";
       this.context?.events?.emit("level:completed", {
         level: levelRes.completedLevel,
         unlockedNextIndex: levelRes.unlockedNextIndex,
@@ -922,8 +1035,14 @@ export class GameplayScene {
         isDebrisFieldClear,
         isNebulaClear,
         isFinaleClear,
+        isEclipseClear,
+        isGalacticGatewayClear,
+        isQuantumClear,
+        isCrystalNebulaClear,
         debrisCellsCollected: this.debrisField.cellsCollected,
         debrisCellsTotal: this.debrisField.energyCells.length,
+        crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
+        crystalCrystalsTotal: this.crystalNebula.rareCrystals.length,
         distanceTravelled: Math.round(this.distanceTravelled),
         rankName: this.ship.progression.getRankProgress().rankName,
       });
@@ -1004,6 +1123,10 @@ export class GameplayScene {
     this.debrisField.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.nebulaMaze.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.deepSpaceFinale.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.solarEclipse.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.galacticGateway.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.quantumTunnel.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.crystalNebula.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.levels.render(ctx, renderCam, viewport, this.environment);
@@ -1202,6 +1325,21 @@ export class GameplayScene {
       finaleActive: this.deepSpaceFinale.active,
       finaleRelaysCleared: this.deepSpaceFinale.nextRelayIndex,
       finaleRelaysTotal: this.deepSpaceFinale.relayCheckpoints.length,
+      eclipseActive: this.solarEclipse.active,
+      eclipsePhase: this.solarEclipse.lastTelemetry.phaseLabel,
+      eclipseSunlightPct: this.solarEclipse.lastTelemetry.sunlightPct,
+      eclipseTimeRemaining: this.solarEclipse.lastTelemetry.timeRemaining,
+      gatewayActive: this.galacticGateway.active,
+      gatewayGatesCleared: this.galacticGateway.nextGateIndex,
+      gatewayGatesTotal: this.galacticGateway.energyGates.length,
+      quantumActive: this.quantumTunnel.active,
+      quantumCheckpointsCleared: this.quantumTunnel.nextCheckpointIndex,
+      quantumCheckpointsTotal: this.quantumTunnel.energyCheckpoints.length,
+      quantumTimeRemaining: this.quantumTunnel.lastTelemetry.timeRemaining,
+      crystalNebulaActive: this.crystalNebula.active,
+      crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
+      crystalCrystalsTotal: this.crystalNebula.rareCrystals.length,
+      crystalStreamLabel: this.crystalNebula.lastTelemetry.reflectionLabel,
     });
   }
 

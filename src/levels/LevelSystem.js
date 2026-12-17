@@ -493,6 +493,156 @@ export const LEVEL_DEFINITIONS = Object.freeze([
       summary: "+800 Cr · Grand Resource Cache · +3 Kits · +1,000 XP",
     },
   },
+  {
+    index: 16,
+    id: "solar_eclipse",
+    name: "The Solar Eclipse",
+    subtitle: "Coast through totality & re-trim sail as sunlight returns",
+    difficulty: 17,
+    alwaysUnlocked: true,
+    stageTag: "Phase 22 · Level 7",
+    description:
+      "Navigate past moving planet Umbra as it eclipses star Helios Corona, conserve momentum when solar wind drops during totality, dodge dark obstacles, and reach Solstice Safe Relay before eclipse lockout.",
+    startPos: { x: -360, y: 120, vx: 16, vy: -8, rotation: -0.42, sailAngle: 8 },
+    asteroidCount: 10,
+    baseWind: { angle: -0.36, strength: 1.45 },
+    weatherMode: "standard",
+    solarEclipse: {
+      sectorName: "Umbra Horizon",
+      cycleDuration: 24,
+      timeLimit: 72,
+    },
+    completion: {
+      type: "waypoint",
+      targetPoint: { x: 1040, y: -420, radius: 78, label: "Solstice Safe Relay" },
+      minDistanceKm: 1020,
+    },
+    rewards: {
+      credits: 660,
+      xp: 850,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 24,
+        researchData: 28,
+        repairMaterials: 20,
+        navigationComponents: 26,
+      },
+      summary: "+660 Cr · +28 Research · +26 Nav · +2 Kits · +850 XP",
+    },
+  },
+  {
+    index: 17,
+    id: "galactic_gateway",
+    name: "The Galactic Gateway",
+    subtitle: "Clear rotating energy gates on high-speed streams to the portal",
+    difficulty: 18,
+    alwaysUnlocked: true,
+    stageTag: "Phase 23 · Level 8",
+    description:
+      "Thread 4 sequential rotating Energy Gates across high-velocity cosmic jetstreams, evade kinetic spinners and unstable energy fields over 1,850 km, and enter The Final Galactic Gateway.",
+    startPos: { x: -380, y: 140, vx: 18, vy: -10, rotation: -0.42, sailAngle: 10 },
+    asteroidCount: 16,
+    baseWind: { angle: -0.4, strength: 1.75 },
+    weatherMode: "standard",
+    galacticGateway: {
+      sectorName: "Galactic Conduit",
+      portalX: 1460,
+      portalY: -640,
+      portalRadius: 86,
+    },
+    completion: {
+      type: "gateway_waypoint",
+      targetPoint: { x: 1460, y: -640, radius: 86, label: "Final Galactic Gateway" },
+      minDistanceKm: 1850,
+      minGates: 4,
+    },
+    rewards: {
+      credits: 1000,
+      xp: 1200,
+      repairKitsBonus: 3,
+      resources: {
+        metalFragments: 35,
+        researchData: 40,
+        repairMaterials: 30,
+        navigationComponents: 35,
+      },
+      summary: "+1,000 Cr · Ultimate Cosmic Cache · +3 Kits · +1,200 XP",
+    },
+  },
+  {
+    index: 18,
+    id: "quantum_tunnel",
+    name: "The Quantum Tunnel",
+    subtitle: "Activate 3 energy checkpoints before tunnel collapse",
+    difficulty: 19,
+    alwaysUnlocked: true,
+    stageTag: "Phase 24 · Level 1",
+    description:
+      "Thread narrow glowing quantum walls and phasing barriers through unstable gravity bends, activate 3 Energy Checkpoints, and reach the Quantum Exit Aperture before tunnel collapse.",
+    startPos: { x: -340, y: 120, vx: 16, vy: -8, rotation: -0.45, sailAngle: 10 },
+    asteroidCount: 6,
+    baseWind: { angle: -0.45, strength: 1.4 },
+    weatherMode: "standard",
+    quantumTunnel: {
+      sectorName: "Subspace Conduit",
+      timeLimit: 78,
+      corridorHalfWidth: 150,
+    },
+    completion: {
+      type: "quantum_waypoint",
+      targetPoint: { x: 1080, y: -440, radius: 78, label: "Quantum Exit Aperture" },
+      minDistanceKm: 1150,
+      minCheckpoints: 3,
+    },
+    rewards: {
+      credits: 720,
+      xp: 900,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 26,
+        researchData: 32,
+        repairMaterials: 22,
+        navigationComponents: 30,
+      },
+      summary: "+720 Cr · +32 Research · +30 Nav · +2 Kits · +900 XP",
+    },
+  },
+  {
+    index: 19,
+    id: "crystal_nebula",
+    name: "The Crystal Nebula",
+    subtitle: "Steer via reflected crystal winds & collect 5 rare crystals",
+    difficulty: 20,
+    alwaysUnlocked: true,
+    stageTag: "Phase 25 · Level 2",
+    description:
+      "Weave between giant luminous crystal monoliths, ride reflected solar wind streams to change direction cleanly, dodge rotating crystal shards, gather 5 rare Energy Crystals, and reach Prism Sanctuary.",
+    startPos: { x: -340, y: 120, vx: 15, vy: -8, rotation: -0.45, sailAngle: 10 },
+    asteroidCount: 8,
+    baseWind: { angle: -0.38, strength: 1.35 },
+    weatherMode: "standard",
+    crystalNebula: {
+      sectorName: "Prism Nebula",
+    },
+    completion: {
+      type: "crystal_waypoint",
+      targetPoint: { x: 1100, y: -450, radius: 78, label: "Crystal Prism Sanctuary" },
+      minDistanceKm: 1100,
+      minCrystals: 5,
+    },
+    rewards: {
+      credits: 760,
+      xp: 950,
+      repairKitsBonus: 2,
+      resources: {
+        metalFragments: 24,
+        researchData: 36,
+        repairMaterials: 20,
+        navigationComponents: 28,
+      },
+      summary: "+760 Cr · +36 Research · +28 Nav · +2 Kits · +950 XP",
+    },
+  },
 ]);
 
 /**
@@ -589,6 +739,9 @@ export class LevelSystem {
       twinStarDomainsCount = 0,
       nebulaCheckpointsCleared = 0,
       finaleRelaysCleared = 0,
+      gatewayGatesCleared = 0,
+      quantumCheckpointsCleared = 0,
+      crystalCrystalsCollected = 0,
     }
   ) {
     this.time += dt;
@@ -642,7 +795,13 @@ export class LevelSystem {
                 ? nebulaCheckpointsCleared >= (comp.minCheckpoints ?? 3)
                 : comp.type === "finale_waypoint"
                   ? finaleRelaysCleared >= (comp.minRelays ?? 2)
-                  : true;
+                  : comp.type === "gateway_waypoint"
+                    ? gatewayGatesCleared >= (comp.minGates ?? 4)
+                    : comp.type === "quantum_waypoint"
+                      ? quantumCheckpointsCleared >= (comp.minCheckpoints ?? 3)
+                      : comp.type === "crystal_waypoint"
+                        ? crystalCrystalsCollected >= (comp.minCrystals ?? 5)
+                        : true;
 
       const waypointProgress = clamp(1 - (dist - target.radius) / 900, 0, 1);
       const travelProgress =
@@ -655,6 +814,12 @@ export class LevelSystem {
         progressLabel = `Clear Plasma Gates (${nebulaCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
       } else if (comp.type === "finale_waypoint" && !zoneMet) {
         progressLabel = `Clear Frontier Relays (${finaleRelaysCleared}/${comp.minRelays ?? 2}) · ${target.label}`;
+      } else if (comp.type === "gateway_waypoint" && !zoneMet) {
+        progressLabel = `Clear Energy Gates (${gatewayGatesCleared}/${comp.minGates ?? 4}) · ${target.label}`;
+      } else if (comp.type === "quantum_waypoint" && !zoneMet) {
+        progressLabel = `Activate Checkpoints (${quantumCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
+      } else if (comp.type === "crystal_waypoint" && !zoneMet) {
+        progressLabel = `Collect Rare Crystals (${crystalCrystalsCollected}/${comp.minCrystals ?? 5}) · ${target.label}`;
       } else if (distNeeded > 0 && !distMet) {
         progressLabel = `${Math.round(this.levelDistanceKm)} / ${distNeeded} km · ${target.label}`;
       } else {

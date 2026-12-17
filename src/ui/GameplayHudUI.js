@@ -222,7 +222,15 @@ export class GameplayHudUI {
                   ? `Chroma Labyrinth · Gates ${telemetry.nebulaCheckpointsCleared ?? 0}/${telemetry.nebulaCheckpointsTotal ?? 0}`
                   : telemetry.finaleActive
                     ? `Sanctuary Frontier · Relays ${telemetry.finaleRelaysCleared ?? 0}/${telemetry.finaleRelaysTotal ?? 0}`
-                    : telemetry.blackHoleActive
+                    : telemetry.eclipseActive
+                      ? `Umbra Horizon · ${telemetry.eclipsePhase || "Eclipse"} · ${telemetry.eclipseSunlightPct ?? 100}% Sun · ${Number(telemetry.eclipseTimeRemaining ?? 0).toFixed(1)}s`
+                      : telemetry.gatewayActive
+                        ? `Galactic Conduit · Gates ${telemetry.gatewayGatesCleared ?? 0}/${telemetry.gatewayGatesTotal ?? 4}`
+                        : telemetry.quantumActive
+                          ? `Quantum Conduit · Nodes ${telemetry.quantumCheckpointsCleared ?? 0}/${telemetry.quantumCheckpointsTotal ?? 3} · Collapse ${Number(telemetry.quantumTimeRemaining ?? 0).toFixed(1)}s`
+                          : telemetry.crystalNebulaActive
+                            ? `Prism Nebula · Crystals ${telemetry.crystalCrystalsCollected ?? 0}/${telemetry.crystalCrystalsTotal ?? 5} · ${telemetry.crystalStreamLabel || "Direct"}`
+                            : telemetry.blackHoleActive
                 ? `Gargantua Sector · BH ${Number(telemetry.blackHoleDistanceKm ?? 0).toLocaleString()} km (${telemetry.gravityPullPct ?? 0}% pull)`
                 : telemetry.systemName
                   ? `${telemetry.systemName} · ${telemetry.regionName}`
