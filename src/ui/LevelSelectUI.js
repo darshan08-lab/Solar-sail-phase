@@ -115,7 +115,7 @@ export class LevelSelectUI {
    * Show the Level Complete modal with rewards and Next Level action.
    * @param {object} payload
    */
-  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, isEclipseClear, isGalacticGatewayClear, isQuantumClear, isCrystalNebulaClear, isSlingshotClear, isPulsarClear, debrisCellsCollected, debrisCellsTotal, crystalCrystalsCollected, crystalCrystalsTotal, distanceTravelled, rankName }) {
+  openCompleteModal({ level, unlockedNextIndex, isVictory, isBlackHoleClear, isCometClear, isMagneticClear, isRingPlanetClear, isTwinStarClear, isDebrisFieldClear, isNebulaClear, isFinaleClear, isEclipseClear, isGalacticGatewayClear, isQuantumClear, isCrystalNebulaClear, isSlingshotClear, isPulsarClear, isGalaxyEdgeClear, debrisCellsCollected, debrisCellsTotal, crystalCrystalsCollected, crystalCrystalsTotal, distanceTravelled, rankName }) {
     if (this.completeTitleEl && level) {
       this.completeTitleEl.textContent = isVictory
         ? `VICTORY — ${level.name} Complete!`
@@ -147,7 +147,9 @@ export class LevelSelectUI {
                                   ? `SLINGSHOT ROUTE MASTERED — ${level.name}`
                                   : isPulsarClear
                                     ? `PULSAR ESCAPED — ${level.name}`
-                                    : `Level ${level.index + 1}: ${level.name}`;
+                                    : isGalaxyEdgeClear
+                                      ? `FINAL GALACTIC VICTORY — ${level.name}`
+                                      : `Level ${level.index + 1}: ${level.name}`;
     }
     if (this.completeRewardsEl && level?.rewards) {
       this.completeRewardsEl.textContent = level.rewards.summary;
@@ -245,6 +247,12 @@ export class LevelSelectUI {
           : "Pulsar Escape Beacon Reached Safely!";
         this.completeUnlockEl.textContent = summary;
         this.completeUnlockEl.hidden = false;
+      } else if (isGalaxyEdgeClear) {
+        const summary = rankName
+          ? `Galactic Rim Boundary Breached! All Rim Gates & Anomalies Conquered · Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
+          : "Galactic Rim Boundary Breached! Final Outer-Galaxy Challenge Complete!";
+        this.completeUnlockEl.textContent = summary;
+        this.completeUnlockEl.hidden = false;
       } else if (isVictory || (level && level.index === LEVEL_DEFINITIONS.length - 1)) {
         const summary = rankName
           ? `All 8 Levels Complete! Rank: ${rankName} · ${Number(distanceTravelled ?? 0).toLocaleString()} km`
@@ -259,6 +267,7 @@ export class LevelSelectUI {
     const hasNext =
       !isVictory &&
       !isFinaleClear &&
+      !isGalaxyEdgeClear &&
       level &&
       level.index + 1 < LEVEL_DEFINITIONS.length &&
       this.gameplayScene.levels.isUnlocked(level.index + 1);

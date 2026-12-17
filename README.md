@@ -29,6 +29,7 @@ A 2D HTML5 Canvas space exploration and physics game where you pilot an interste
   20. **The Crystal Nebula** (`src/world/CrystalNebulaSystem.js`) — Steer via prism-reflected solar wind currents around rotating crystal shards and collect 5 rare Energy Crystals
   21. **The Planetary Slingshot** (`src/world/PlanetarySlingshotSystem.js`) — Harness escalating planetary gravity fields around orbiting moons for tangential slingshot speed across 3 orbital arcs
   22. **The Pulsar Escape** (`src/world/PulsarEscapeSystem.js`) — Time movements between Vela Pulsar X-1's periodic rotating beams, shelter in Safe Zones, and escape before danger peaks
+  23. **The Edge of the Galaxy** (`src/world/GalaxyEdgeSystem.js`) — Multi-stage outer-galaxy challenge traversing Black Space voids, luminous Energy Formations, 4 Advanced Energy Gates, gravitational anomalies, and the final Galactic Rim Boundary with ending sequence
 - **Playable Side Missions (`src/missions/MissionSystem.js`)**:
   1. *Planetary Reconnaissance*
   2. *Wind Stream Mastery*

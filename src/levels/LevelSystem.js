@@ -717,6 +717,51 @@ export const LEVEL_DEFINITIONS = Object.freeze([
       summary: "+880 Cr · +42 Research · +34 Nav · +2 Kits · +1,100 XP",
     },
   },
+  {
+    index: 22,
+    id: "edge_of_galaxy",
+    name: "The Edge of the Galaxy",
+    subtitle: "Master 4 rim gates, black voids & anomalies to the Galaxy Boundary",
+    difficulty: 23,
+    alwaysUnlocked: true,
+    stageTag: "Phase 31 · Level 8",
+    description:
+      "Cross the breathtaking Outer Galactic Rim across 4 escalating stages: conserve momentum in weak Black Space voids, harness luminous Energy Formation jetstreams, clear 4 Advanced Energy Gates, evade gravitational anomalies, and breach the Galactic Rim Boundary.",
+    startPos: { x: -340, y: 120, vx: 18, vy: -8, rotation: -0.4, sailAngle: 12 },
+    asteroidCount: 12,
+    baseWind: { angle: -0.4, strength: 1.38 },
+    weatherMode: "standard",
+    galaxyEdge: {
+      sectorName: "Outer Galactic Rim",
+      boundaryX: 1580,
+      boundaryY: -680,
+      boundaryRadius: 92,
+      boundaryLabel: "Galactic Rim Boundary",
+    },
+    completion: {
+      type: "edge_waypoint",
+      targetPoint: {
+        x: 1580,
+        y: -680,
+        radius: 92,
+        label: "Galactic Rim Boundary",
+      },
+      minDistanceKm: 1650,
+      minGates: 4,
+    },
+    rewards: {
+      credits: 1500,
+      xp: 2000,
+      repairKitsBonus: 4,
+      resources: {
+        metalFragments: 50,
+        researchData: 75,
+        repairMaterials: 45,
+        navigationComponents: 60,
+      },
+      summary: "+1,500 Cr · Ultimate Rim Cache · +4 Kits · +2,000 XP",
+    },
+  },
 ]);
 
 /**
@@ -817,6 +862,7 @@ export class LevelSystem {
       quantumCheckpointsCleared = 0,
       crystalCrystalsCollected = 0,
       slingshotCheckpointsCleared = 0,
+      edgeGatesCleared = 0,
     }
   ) {
     this.time += dt;
@@ -878,7 +924,9 @@ export class LevelSystem {
                         ? crystalCrystalsCollected >= (comp.minCrystals ?? 5)
                         : comp.type === "slingshot_waypoint"
                           ? slingshotCheckpointsCleared >= (comp.minCheckpoints ?? 3)
-                          : true;
+                          : comp.type === "edge_waypoint"
+                            ? edgeGatesCleared >= (comp.minGates ?? 4)
+                            : true;
 
       const waypointProgress = clamp(1 - (dist - target.radius) / 900, 0, 1);
       const travelProgress =
@@ -899,6 +947,8 @@ export class LevelSystem {
         progressLabel = `Collect Rare Crystals (${crystalCrystalsCollected}/${comp.minCrystals ?? 5}) · ${target.label}`;
       } else if (comp.type === "slingshot_waypoint" && !zoneMet) {
         progressLabel = `Clear Orbital Arcs (${slingshotCheckpointsCleared}/${comp.minCheckpoints ?? 3}) · ${target.label}`;
+      } else if (comp.type === "edge_waypoint" && !zoneMet) {
+        progressLabel = `Clear Rim Gates (${edgeGatesCleared}/${comp.minGates ?? 4}) · ${target.label}`;
       } else if (distNeeded > 0 && !distMet) {
         progressLabel = `${Math.round(this.levelDistanceKm)} / ${distNeeded} km · ${target.label}`;
       } else {

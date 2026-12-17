@@ -24,6 +24,7 @@ import { QuantumTunnelSystem } from "../world/QuantumTunnelSystem.js";
 import { CrystalNebulaSystem } from "../world/CrystalNebulaSystem.js";
 import { PlanetarySlingshotSystem } from "../world/PlanetarySlingshotSystem.js";
 import { PulsarEscapeSystem } from "../world/PulsarEscapeSystem.js";
+import { GalaxyEdgeSystem } from "../world/GalaxyEdgeSystem.js";
 
 export const OBJECTIVES = [
   { title: "Catch the Solar Wind", targetKm: 1000 },
@@ -63,6 +64,7 @@ export class GameplayScene {
     this.crystalNebula = new CrystalNebulaSystem();
     this.planetarySlingshot = new PlanetarySlingshotSystem();
     this.pulsarEscape = new PulsarEscapeSystem();
+    this.galaxyEdge = new GalaxyEdgeSystem();
 
     this.context = null;
     this.time = 0;
@@ -239,6 +241,7 @@ export class GameplayScene {
     this.crystalNebula.configure(level.crystalNebula ?? null);
     this.planetarySlingshot.configure(level.planetarySlingshot ?? null);
     this.pulsarEscape.configure(level.pulsarEscape ?? null);
+    this.galaxyEdge.configure(level.galaxyEdge ?? null);
     this.repairStations.reset();
     this._dockedRepairStation = null;
     this.beacons.reset(
@@ -571,7 +574,9 @@ export class GameplayScene {
                               ? this.planetarySlingshot.applySlingshotWind(baseSample, this.ship.x, this.ship.y)
                               : this.pulsarEscape.active
                                 ? this.pulsarEscape.applyPulsarWind(baseSample, this.ship.x, this.ship.y)
-                                : currentLevel.blackHole
+                                : this.galaxyEdge.active
+                                  ? this.galaxyEdge.applyGalaxyEdgeWind(baseSample, this.ship.x, this.ship.y)
+                                  : currentLevel.blackHole
             ? {
                 ...baseSample,
                 strength: Math.max(1.22, baseSample.strength),
@@ -588,7 +593,8 @@ export class GameplayScene {
         this.ship.x,
         this.ship.y
       );
-      weakZoneActive = Boolean(conditioned.weakZoneName);
+      weakZoneActive =
+        Boolean(conditioned.weakZoneName) || Boolean(windInput.weakZoneActive);
       this.solarWind.regionName = conditioned.regionName;
       this.solarWind.systemName = baseSample.systemName;
       this.solarWind.targetAngle = conditioned.angle;
@@ -605,7 +611,8 @@ export class GameplayScene {
         this.quantumTunnel.active ||
         this.crystalNebula.active ||
         this.planetarySlingshot.active ||
-        this.pulsarEscape.active
+        this.pulsarEscape.active ||
+        this.galaxyEdge.active
           ? 5.0
           : 2.2;
       const angleRate =
@@ -618,7 +625,8 @@ export class GameplayScene {
         this.quantumTunnel.active ||
         this.crystalNebula.active ||
         this.planetarySlingshot.active ||
-        this.pulsarEscape.active
+        this.pulsarEscape.active ||
+        this.galaxyEdge.active
           ? 5.5
           : 1.6;
 
@@ -703,6 +711,11 @@ export class GameplayScene {
       this.ship,
       this.levels.levelCompleted
     );
+    const edgeResult = this.galaxyEdge.update(
+      dt,
+      this.ship,
+      this.levels.levelCompleted
+    );
 
     if (debrisResult.collectedCells > 0 || crystalResult.collectedCrystals > 0) {
       this.context?.events?.emit("resource:collected", {
@@ -716,7 +729,8 @@ export class GameplayScene {
       finaleResult.relayCleared ||
       gatewayResult.gateCleared ||
       quantumResult.checkpointActivated ||
-      slingshotResult.checkpointCleared
+      slingshotResult.checkpointCleared ||
+      edgeResult.gateCleared
     ) {
       this.context?.events?.emit("mission:checkpoint_passed", {
         gate:
@@ -724,7 +738,8 @@ export class GameplayScene {
           finaleResult.relayCleared ??
           gatewayResult.gateCleared ??
           quantumResult.checkpointActivated ??
-          slingshotResult.checkpointCleared,
+          slingshotResult.checkpointCleared ??
+          edgeResult.gateCleared,
       });
     }
 
@@ -744,7 +759,8 @@ export class GameplayScene {
       quantumResult.collided ||
       crystalResult.collided ||
       slingshotResult.collided ||
-      pulsarResult.collided
+      pulsarResult.collided ||
+      edgeResult.collided
     ) {
       this.collisionCount += 1;
       this.camera.shake = this._reducedMotion
@@ -790,7 +806,8 @@ export class GameplayScene {
         nebulaResult.telemetry.inIonCloud ||
         finaleResult.telemetry.inRiftHazard ||
         gatewayResult.telemetry.inUnstableField ||
-        pulsarResult.telemetry.inBeam
+        pulsarResult.telemetry.inBeam ||
+        edgeResult.telemetry.inAnomaly
     );
     this.ship.activeHazardName =
       (bhResult.telemetry.inDangerZone
@@ -811,6 +828,7 @@ export class GameplayScene {
         ? gatewayResult.telemetry.activeFieldName
         : null) ??
       (pulsarResult.telemetry.inBeam ? "Pulsar Energy Beam" : null) ??
+      (edgeResult.telemetry.inAnomaly ? edgeResult.telemetry.activeAnomalyName : null) ??
       challengeRes.radiationName ??
       envInteraction.planetaryHazard?.name ??
       hazardEffect.hazardName ??
@@ -862,6 +880,9 @@ export class GameplayScene {
     } else if (pulsarResult.telemetry.warningMessage) {
       this._conditionAlert = pulsarResult.telemetry.warningMessage;
       this._conditionKind = pulsarResult.telemetry.warningKind || "pulsar_caution";
+    } else if (edgeResult.telemetry.warningMessage) {
+      this._conditionAlert = edgeResult.telemetry.warningMessage;
+      this._conditionKind = edgeResult.telemetry.warningKind || "edge_gate";
     }
 
     // Exploration boundary enforcement.
@@ -1033,7 +1054,7 @@ export class GameplayScene {
       environment: this.environment,
       solarWind: this.solarWind,
       movedDistanceKm: hadAsteroidCollision ? 0 : movedKm,
-      inWeakZone: weakZoneActive || finaleResult.telemetry.inVoidShadow,
+      inWeakZone: weakZoneActive || finaleResult.telemetry.inVoidShadow || edgeResult.inWeakZone,
       twinStarDomainsCount: this.twinStar.visitedDomains.size,
       nebulaCheckpointsCleared: this.nebulaMaze.nextCheckpointIndex,
       finaleRelaysCleared: this.deepSpaceFinale.nextRelayIndex,
@@ -1041,6 +1062,7 @@ export class GameplayScene {
       quantumCheckpointsCleared: this.quantumTunnel.nextCheckpointIndex,
       crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
       slingshotCheckpointsCleared: this.planetarySlingshot.nextCheckpointIndex,
+      edgeGatesCleared: this.galaxyEdge.nextGateIndex,
     });
     this._levelProgress = levelRes.progress;
     this._levelProgressLabel = levelRes.progressLabel;
@@ -1076,6 +1098,11 @@ export class GameplayScene {
         levelRes.completedLevel.id === "planetary_slingshot";
       const isPulsarClear =
         levelRes.completedLevel.id === "pulsar_escape";
+      const isGalaxyEdgeClear =
+        levelRes.completedLevel.id === "edge_of_galaxy";
+      if (isGalaxyEdgeClear) {
+        this.galaxyEdge.triggerEndingSequence();
+      }
       this.context?.events?.emit("level:completed", {
         level: levelRes.completedLevel,
         unlockedNextIndex: levelRes.unlockedNextIndex,
@@ -1094,6 +1121,7 @@ export class GameplayScene {
         isCrystalNebulaClear,
         isSlingshotClear,
         isPulsarClear,
+        isGalaxyEdgeClear,
         debrisCellsCollected: this.debrisField.cellsCollected,
         debrisCellsTotal: this.debrisField.energyCells.length,
         crystalCrystalsCollected: this.crystalNebula.crystalsCollected,
@@ -1184,6 +1212,7 @@ export class GameplayScene {
     this.crystalNebula.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.planetarySlingshot.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.pulsarEscape.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
+    this.galaxyEdge.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this._renderSolarWind(ctx, viewport);
     this.navigator.render(ctx, renderCam, viewport, this.ship, this._reducedMotion);
     this.levels.render(ctx, renderCam, viewport, this.environment);
@@ -1405,6 +1434,14 @@ export class GameplayScene {
       pulsarDangerPct: this.pulsarEscape.lastTelemetry.dangerLevelPct,
       pulsarTimeRemaining: this.pulsarEscape.lastTelemetry.timeRemaining,
       pulsarInSafeZone: this.pulsarEscape.lastTelemetry.inSafeZone,
+      edgeActive: this.galaxyEdge.active,
+      edgeStageName: this.galaxyEdge.lastTelemetry.stageName,
+      edgeGatesCleared: this.galaxyEdge.nextGateIndex,
+      edgeGatesTotal: this.galaxyEdge.energyGates.length,
+      edgeWindMode: this.galaxyEdge.lastTelemetry.windModeLabel,
+      edgeAnomalyPullPct: this.galaxyEdge.lastTelemetry.anomalyPullPct,
+      edgeInBlackSpace: this.galaxyEdge.lastTelemetry.inBlackSpace,
+      edgeEndingActive: this.galaxyEdge.endingSequence.active,
     });
   }
 

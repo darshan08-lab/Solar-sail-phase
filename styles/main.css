@@ -1081,6 +1081,36 @@ body {
   background: linear-gradient(135deg, rgba(76, 5, 25, 0.74), rgba(30, 27, 75, 0.78));
 }
 
+.condition-alert[data-kind="edge_gate"],
+.condition-alert[data-kind="edge_formation"] {
+  background: rgba(14, 116, 144, 0.9);
+  border-color: rgba(103, 232, 249, 0.85);
+  color: #ecfeff;
+}
+
+.condition-alert[data-kind="edge_void"] {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(148, 163, 184, 0.75);
+  color: #e2e8f0;
+}
+
+.condition-alert[data-kind="edge_danger"] {
+  background: rgba(136, 19, 55, 0.94);
+  border-color: rgba(251, 113, 133, 0.88);
+  color: #ffe4e6;
+}
+
+.condition-alert[data-kind="edge_victory"] {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(217, 119, 6, 0.9));
+  border-color: rgba(253, 224, 71, 0.92);
+  color: #fefce8;
+}
+
+.edge-level-card {
+  border-color: rgba(253, 224, 71, 0.72);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(88, 28, 135, 0.8));
+}
+
 .kit-count {
   font-style: normal;
   color: var(--accent-emerald);

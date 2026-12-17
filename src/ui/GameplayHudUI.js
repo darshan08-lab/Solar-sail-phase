@@ -234,7 +234,9 @@ export class GameplayHudUI {
                               ? `Kepler Lane · Arcs ${telemetry.slingshotArcsCleared ?? 0}/${telemetry.slingshotArcsTotal ?? 3}${telemetry.slingshotPlanet ? ` · ${telemetry.slingshotPlanet}` : ""}`
                               : telemetry.pulsarActive
                                 ? `Vela Pulsar · Danger ${telemetry.pulsarDangerPct ?? 0}% · ${Number(telemetry.pulsarTimeRemaining ?? 0).toFixed(1)}s`
-                                : telemetry.blackHoleActive
+                                : telemetry.edgeActive
+                                  ? `${telemetry.edgeStageName || "Outer Rim"} · Gates ${telemetry.edgeGatesCleared ?? 0}/${telemetry.edgeGatesTotal ?? 4} · ${telemetry.edgeWindMode || "Rim Current"}`
+                                  : telemetry.blackHoleActive
                 ? `Gargantua Sector · BH ${Number(telemetry.blackHoleDistanceKm ?? 0).toLocaleString()} km (${telemetry.gravityPullPct ?? 0}% pull)`
                 : telemetry.systemName
                   ? `${telemetry.systemName} · ${telemetry.regionName}`

@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   "./src/world/DistantPlanets.js",
   "./src/world/GalacticGatewaySystem.js",
   "./src/world/GalaxyBackdrop.js",
+  "./src/world/GalaxyEdgeSystem.js",
   "./src/world/MagneticStormSystem.js",
   "./src/world/NavigationBeacons.js",
   "./src/world/NebulaMazeSystem.js",
